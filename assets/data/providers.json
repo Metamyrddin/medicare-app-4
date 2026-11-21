@@ -1,0 +1,625 @@
+[
+  {
+    "id": "seattle-1",
+    "name": "Helen Cho",
+    "specialty": "Internal Medicine",
+    "specialtyKey": "internal medicine",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Harbor Paper Clinic",
+    "address": "410 Pine St, Seattle",
+    "conditions": [
+      "Type 2 diabetes",
+      "High blood pressure",
+      "High cholesterol"
+    ],
+    "lat": 47.61,
+    "lng": -122.33
+  },
+  {
+    "id": "seattle-2",
+    "name": "David Okada",
+    "specialty": "Cardiology",
+    "specialtyKey": "cardiology",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Sound Heart Clinic",
+    "address": "88 Union St, Seattle",
+    "conditions": [
+      "High blood pressure",
+      "High cholesterol",
+      "Atrial fibrillation"
+    ],
+    "lat": 47.618,
+    "lng": -122.324
+  },
+  {
+    "id": "seattle-3",
+    "name": "Priya Shah",
+    "specialty": "Endocrinology",
+    "specialtyKey": "endocrinology",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Cedar Sugar Clinic",
+    "address": "1200 1st Ave, Seattle",
+    "conditions": [
+      "Type 2 diabetes",
+      "Hypothyroidism"
+    ],
+    "lat": 47.626,
+    "lng": -122.318
+  },
+  {
+    "id": "seattle-4",
+    "name": "Marcus Hale",
+    "specialty": "Radiology",
+    "specialtyKey": "radiology",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Rain Image Center",
+    "address": "500 Madison St, Seattle",
+    "conditions": [],
+    "lat": 47.634,
+    "lng": -122.312
+  },
+  {
+    "id": "seattle-5",
+    "name": "Ruth Pell",
+    "specialty": "Orthopedic Surgery",
+    "specialtyKey": "orthopedic surgery",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Knee and Bone Studio",
+    "address": "200 Westlake Ave, Seattle",
+    "conditions": [
+      "Osteoarthritis of the knee"
+    ],
+    "lat": 47.641999999999996,
+    "lng": -122.306
+  },
+  {
+    "id": "seattle-6",
+    "name": "Omar Diaz",
+    "specialty": "Dentistry",
+    "specialtyKey": "dentistry",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Bell Smile Office",
+    "address": "77 Yesler Way, Seattle",
+    "conditions": [],
+    "lat": 47.65,
+    "lng": -122.3
+  },
+  {
+    "id": "seattle-7",
+    "name": "June Harp",
+    "specialty": "Pathology",
+    "specialtyKey": "pathology",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Lab Lane Partners",
+    "address": "900 Stewart St, Seattle",
+    "conditions": [],
+    "lat": 47.658,
+    "lng": -122.294
+  },
+  {
+    "id": "seattle-8",
+    "name": "Ellen Voss",
+    "specialty": "Family Medicine",
+    "specialtyKey": "family medicine",
+    "city": "Seattle",
+    "cluster": "seattle",
+    "zip": "98101",
+    "clinic": "Pioneer Family Clinic",
+    "address": "310 Pike St, Seattle",
+    "conditions": [
+      "Type 2 diabetes",
+      "Acid reflux"
+    ],
+    "lat": 47.666,
+    "lng": -122.288
+  },
+  {
+    "id": "denver-1",
+    "name": "James Ito",
+    "specialty": "Internal Medicine",
+    "specialtyKey": "internal medicine",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "Platte Internal",
+    "address": "1600 Wynkoop St, Denver",
+    "conditions": [
+      "Type 2 diabetes",
+      "High blood pressure"
+    ],
+    "lat": 39.75,
+    "lng": -104.99
+  },
+  {
+    "id": "denver-2",
+    "name": "Clara Mensah",
+    "specialty": "Cardiology",
+    "specialtyKey": "cardiology",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "Front Range Heart",
+    "address": "1801 California St, Denver",
+    "conditions": [
+      "Atrial fibrillation",
+      "High blood pressure"
+    ],
+    "lat": 39.758,
+    "lng": -104.984
+  },
+  {
+    "id": "denver-3",
+    "name": "Noah Feldman",
+    "specialty": "Endocrinology",
+    "specialtyKey": "endocrinology",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "Mile High Endocrine",
+    "address": "555 17th St, Denver",
+    "conditions": [
+      "Type 2 diabetes",
+      "Hypothyroidism"
+    ],
+    "lat": 39.766,
+    "lng": -104.978
+  },
+  {
+    "id": "denver-4",
+    "name": "Rita Solano",
+    "specialty": "Radiology",
+    "specialtyKey": "radiology",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "Peak Image Studio",
+    "address": "1401 Lawrence St, Denver",
+    "conditions": [],
+    "lat": 39.774,
+    "lng": -104.972
+  },
+  {
+    "id": "denver-5",
+    "name": "Ben Carter",
+    "specialty": "Orthopedic Surgery",
+    "specialtyKey": "orthopedic surgery",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "Larimer Bone Clinic",
+    "address": "1900 16th St, Denver",
+    "conditions": [
+      "Osteoarthritis of the knee"
+    ],
+    "lat": 39.782,
+    "lng": -104.966
+  },
+  {
+    "id": "denver-6",
+    "name": "Amina Yusuf",
+    "specialty": "Dentistry",
+    "specialtyKey": "dentistry",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "LoDo Smile Office",
+    "address": "1624 Market St, Denver",
+    "conditions": [],
+    "lat": 39.79,
+    "lng": -104.96
+  },
+  {
+    "id": "denver-7",
+    "name": "Paul Greene",
+    "specialty": "Pathology",
+    "specialtyKey": "pathology",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "Cherry Creek Lab",
+    "address": "200 Colfax Ave, Denver",
+    "conditions": [],
+    "lat": 39.798,
+    "lng": -104.954
+  },
+  {
+    "id": "denver-8",
+    "name": "Lucy Hart",
+    "specialty": "Family Medicine",
+    "specialtyKey": "family medicine",
+    "city": "Denver",
+    "cluster": "denver",
+    "zip": "80202",
+    "clinic": "Capitol Family Clinic",
+    "address": "303 E 17th Ave, Denver",
+    "conditions": [
+      "COPD"
+    ],
+    "lat": 39.806,
+    "lng": -104.948
+  },
+  {
+    "id": "miami-1",
+    "name": "Carmen Vega",
+    "specialty": "Internal Medicine",
+    "specialtyKey": "internal medicine",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Biscayne Internal",
+    "address": "100 SE 2nd St, Miami",
+    "conditions": [
+      "Hypothyroidism",
+      "Acid reflux"
+    ],
+    "lat": 25.77,
+    "lng": -80.19
+  },
+  {
+    "id": "miami-2",
+    "name": "Andre Paul",
+    "specialty": "Cardiology",
+    "specialtyKey": "cardiology",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Bay Heart Office",
+    "address": "200 S Biscayne Blvd, Miami",
+    "conditions": [
+      "Atrial fibrillation"
+    ],
+    "lat": 25.778,
+    "lng": -80.184
+  },
+  {
+    "id": "miami-3",
+    "name": "Mei Lin",
+    "specialty": "Endocrinology",
+    "specialtyKey": "endocrinology",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Coral Endocrine",
+    "address": "150 SE 2nd Ave, Miami",
+    "conditions": [
+      "Hypothyroidism",
+      "Osteoporosis"
+    ],
+    "lat": 25.785999999999998,
+    "lng": -80.178
+  },
+  {
+    "id": "miami-4",
+    "name": "Jorge Salas",
+    "specialty": "Radiology",
+    "specialtyKey": "radiology",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Tide Image Center",
+    "address": "80 SW 8th St, Miami",
+    "conditions": [],
+    "lat": 25.794,
+    "lng": -80.172
+  },
+  {
+    "id": "miami-5",
+    "name": "Helen Brooks",
+    "specialty": "Orthopedic Surgery",
+    "specialtyKey": "orthopedic surgery",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Brickell Bone Clinic",
+    "address": "444 Brickell Ave, Miami",
+    "conditions": [
+      "Osteoarthritis of the knee"
+    ],
+    "lat": 25.802,
+    "lng": -80.166
+  },
+  {
+    "id": "miami-6",
+    "name": "Luis Ortega",
+    "specialty": "Dentistry",
+    "specialtyKey": "dentistry",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Flagler Smile Office",
+    "address": "220 E Flagler St, Miami",
+    "conditions": [],
+    "lat": 25.81,
+    "lng": -80.16
+  },
+  {
+    "id": "miami-7",
+    "name": "Nina Kapoor",
+    "specialty": "Pathology",
+    "specialtyKey": "pathology",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Bay Lab Partners",
+    "address": "300 Biscayne Blvd Way, Miami",
+    "conditions": [],
+    "lat": 25.817999999999998,
+    "lng": -80.154
+  },
+  {
+    "id": "miami-8",
+    "name": "Samira Cole",
+    "specialty": "Family Medicine",
+    "specialtyKey": "family medicine",
+    "city": "Miami",
+    "cluster": "miami",
+    "zip": "33101",
+    "clinic": "Riverwalk Family",
+    "address": "88 SE 1st St, Miami",
+    "conditions": [
+      "Acid reflux"
+    ],
+    "lat": 25.826,
+    "lng": -80.148
+  },
+  {
+    "id": "dallas-1",
+    "name": "Walter Briggs",
+    "specialty": "Internal Medicine",
+    "specialtyKey": "internal medicine",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Elm Internal",
+    "address": "1401 Elm St, Dallas",
+    "conditions": [
+      "Type 2 diabetes"
+    ],
+    "lat": 32.79,
+    "lng": -96.8
+  },
+  {
+    "id": "dallas-2",
+    "name": "Anita Desai",
+    "specialty": "Cardiology",
+    "specialtyKey": "cardiology",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Trinity Heart",
+    "address": "1601 Elm St, Dallas",
+    "conditions": [
+      "Atrial fibrillation"
+    ],
+    "lat": 32.798,
+    "lng": -96.794
+  },
+  {
+    "id": "dallas-3",
+    "name": "Chris Romero",
+    "specialty": "Endocrinology",
+    "specialtyKey": "endocrinology",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Dallas Endocrine",
+    "address": "1700 Pacific Ave, Dallas",
+    "conditions": [
+      "Type 2 diabetes"
+    ],
+    "lat": 32.806,
+    "lng": -96.788
+  },
+  {
+    "id": "dallas-4",
+    "name": "Paige Nguyen",
+    "specialty": "Radiology",
+    "specialtyKey": "radiology",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Prairie Image Center",
+    "address": "1999 Bryan St, Dallas",
+    "conditions": [],
+    "lat": 32.814,
+    "lng": -96.782
+  },
+  {
+    "id": "dallas-5",
+    "name": "Owen Blake",
+    "specialty": "Orthopedic Surgery",
+    "specialtyKey": "orthopedic surgery",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Main Street Bone",
+    "address": "1201 Main St, Dallas",
+    "conditions": [
+      "Osteoarthritis of the knee"
+    ],
+    "lat": 32.821999999999996,
+    "lng": -96.776
+  },
+  {
+    "id": "dallas-6",
+    "name": "Farah Qureshi",
+    "specialty": "Dentistry",
+    "specialtyKey": "dentistry",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Commerce Smile Office",
+    "address": "400 S Record St, Dallas",
+    "conditions": [],
+    "lat": 32.83,
+    "lng": -96.77
+  },
+  {
+    "id": "dallas-7",
+    "name": "Theo Marsh",
+    "specialty": "Pathology",
+    "specialtyKey": "pathology",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Dealey Lab",
+    "address": "500 S Ervay St, Dallas",
+    "conditions": [],
+    "lat": 32.838,
+    "lng": -96.764
+  },
+  {
+    "id": "dallas-8",
+    "name": "Gina Holt",
+    "specialty": "Family Medicine",
+    "specialtyKey": "family medicine",
+    "city": "Dallas",
+    "cluster": "dallas",
+    "zip": "75201",
+    "clinic": "Akard Family Clinic",
+    "address": "700 N Pearl St, Dallas",
+    "conditions": [
+      "COPD"
+    ],
+    "lat": 32.846,
+    "lng": -96.758
+  },
+  {
+    "id": "phoenix-1",
+    "name": "Elena Cruz",
+    "specialty": "Internal Medicine",
+    "specialtyKey": "internal medicine",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Copper Internal",
+    "address": "1 N Central Ave, Phoenix",
+    "conditions": [
+      "Type 2 diabetes",
+      "High blood pressure"
+    ],
+    "lat": 33.45,
+    "lng": -112.07
+  },
+  {
+    "id": "phoenix-2",
+    "name": "Mark Adelayo",
+    "specialty": "Cardiology",
+    "specialtyKey": "cardiology",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Sonoran Heart",
+    "address": "201 E Washington St, Phoenix",
+    "conditions": [
+      "Atrial fibrillation"
+    ],
+    "lat": 33.458000000000006,
+    "lng": -112.064
+  },
+  {
+    "id": "phoenix-3",
+    "name": "Sophie Grant",
+    "specialty": "Endocrinology",
+    "specialtyKey": "endocrinology",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Desert Endocrine",
+    "address": "303 N Central Ave, Phoenix",
+    "conditions": [
+      "Type 2 diabetes",
+      "Osteoporosis"
+    ],
+    "lat": 33.466,
+    "lng": -112.05799999999999
+  },
+  {
+    "id": "phoenix-4",
+    "name": "Victor Lang",
+    "specialty": "Radiology",
+    "specialtyKey": "radiology",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Cactus Image Center",
+    "address": "101 N 1st Ave, Phoenix",
+    "conditions": [],
+    "lat": 33.474000000000004,
+    "lng": -112.05199999999999
+  },
+  {
+    "id": "phoenix-5",
+    "name": "Heidi Moss",
+    "specialty": "Orthopedic Surgery",
+    "specialtyKey": "orthopedic surgery",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Monroe Bone Clinic",
+    "address": "111 W Monroe St, Phoenix",
+    "conditions": [
+      "Osteoarthritis of the knee"
+    ],
+    "lat": 33.482,
+    "lng": -112.04599999999999
+  },
+  {
+    "id": "phoenix-6",
+    "name": "Jamal Peters",
+    "specialty": "Dentistry",
+    "specialtyKey": "dentistry",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Adams Smile Office",
+    "address": "230 E Adams St, Phoenix",
+    "conditions": [],
+    "lat": 33.49,
+    "lng": -112.03999999999999
+  },
+  {
+    "id": "phoenix-7",
+    "name": "Irene Cho",
+    "specialty": "Pathology",
+    "specialtyKey": "pathology",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Valley Lab Partners",
+    "address": "320 E Van Buren St, Phoenix",
+    "conditions": [],
+    "lat": 33.498000000000005,
+    "lng": -112.03399999999999
+  },
+  {
+    "id": "phoenix-8",
+    "name": "Bobbi Lane",
+    "specialty": "Family Medicine",
+    "specialtyKey": "family medicine",
+    "city": "Phoenix",
+    "cluster": "phoenix",
+    "zip": "85004",
+    "clinic": "Encanto Family",
+    "address": "400 W Van Buren St, Phoenix",
+    "conditions": [
+      "Acid reflux"
+    ],
+    "lat": 33.506,
+    "lng": -112.02799999999999
+  }
+]

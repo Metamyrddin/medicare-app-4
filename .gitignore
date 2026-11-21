@@ -1,0 +1,17 @@
+.dart_tool/
+.packages
+build/
+/data/
+*.iml
+.idea/
+.vscode/
+*.env
+*.key
+# Root folders from `flutter create .` only. Plugin code under packages/ stays.
+/android/
+/ios/
+/linux/
+/macos/
+/windows/
+/web/
+pubspec.lock

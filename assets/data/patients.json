@@ -1,0 +1,32 @@
+[
+  {
+    "id": "p001",
+    "name": "Margaret Chen",
+    "zip": "98101",
+    "cluster": "seattle",
+    "planId": "plan-aarp-rx",
+    "conditions": "Type 2 diabetes\nHigh blood pressure\nHigh cholesterol",
+    "prescriptions": "Metformin\nLisinopril\nAtorvastatin\nGlipizide",
+    "synthetic": true
+  },
+  {
+    "id": "p002",
+    "name": "James Okonkwo",
+    "zip": "80202",
+    "cluster": "denver",
+    "planId": "plan-aarp-rx",
+    "conditions": "Atrial fibrillation\nOsteoarthritis of the knee",
+    "prescriptions": "Warfarin\nMeloxicam\nGabapentin",
+    "synthetic": true
+  },
+  {
+    "id": "p003",
+    "name": "Rosa Alvarez",
+    "zip": "33101",
+    "cluster": "miami",
+    "planId": "plan-aarp-rx",
+    "conditions": "Hypothyroidism\nOsteoporosis\nAcid reflux",
+    "prescriptions": "Levothyroxine\nAlendronate\nPantoprazole",
+    "synthetic": true
+  }
+]

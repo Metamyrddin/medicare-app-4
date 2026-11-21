@@ -1,0 +1,442 @@
+[
+  {
+    "name": "Metformin",
+    "sampleFill": 4,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Glipizide",
+    "sampleFill": 12,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Glimepiride",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Glyburide",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Sitagliptin",
+    "sampleFill": 48,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Linagliptin",
+    "sampleFill": 50,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Pioglitazone",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Empagliflozin",
+    "sampleFill": 70,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Dapagliflozin",
+    "sampleFill": 60,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Canagliflozin",
+    "sampleFill": 65,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Semaglutide",
+    "sampleFill": null,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Insulin glargine",
+    "sampleFill": 35,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Insulin lispro",
+    "sampleFill": 35,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Lisinopril",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Enalapril",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Ramipril",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Losartan",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Valsartan",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Amlodipine",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Metoprolol",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Carvedilol",
+    "sampleFill": 12,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Atenolol",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Hydrochlorothiazide",
+    "sampleFill": 4,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Furosemide",
+    "sampleFill": 4,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Spironolactone",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Atorvastatin",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Simvastatin",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Rosuvastatin",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Pravastatin",
+    "sampleFill": 8,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Ezetimibe",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Warfarin",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Apixaban",
+    "sampleFill": 75,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Rivaroxaban",
+    "sampleFill": 70,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Clopidogrel",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Meloxicam",
+    "sampleFill": 15,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Ibuprofen",
+    "sampleFill": 4,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Gabapentin",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Tramadol",
+    "sampleFill": 14,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Allopurinol",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Levothyroxine",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Alendronate",
+    "sampleFill": 20,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Pantoprazole",
+    "sampleFill": 14,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Omeprazole",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Famotidine",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Sertraline",
+    "sampleFill": 8,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Fluoxetine",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Escitalopram",
+    "sampleFill": 14,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Duloxetine",
+    "sampleFill": 20,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Bupropion",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Donepezil",
+    "sampleFill": 22,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Albuterol",
+    "sampleFill": 20,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Tiotropium",
+    "sampleFill": 55,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Montelukast",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Prednisone",
+    "sampleFill": 5,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Amoxicillin",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Azithromycin",
+    "sampleFill": 8,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Doxycycline",
+    "sampleFill": 8,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Tamsulosin",
+    "sampleFill": 14,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Latanoprost",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Potassium chloride",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Methotrexate",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Anastrozole",
+    "sampleFill": 20,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Tamoxifen",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Fentanyl patch",
+    "sampleFill": null,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Digoxin",
+    "sampleFill": 8,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Isosorbide",
+    "sampleFill": 12,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Clonidine",
+    "sampleFill": 7,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Nifedipine",
+    "sampleFill": 14,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Propranolol",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Fenofibrate",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Naproxen",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Cyclobenzaprine",
+    "sampleFill": 12,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Memantine",
+    "sampleFill": 40,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Fluticasone",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Ondansetron",
+    "sampleFill": 16,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Finasteride",
+    "sampleFill": 12,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Oxybutynin",
+    "sampleFill": 12,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Folic acid",
+    "sampleFill": 4,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Hydroxychloroquine",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Letrozole",
+    "sampleFill": 20,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Cephalexin",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Ciprofloxacin",
+    "sampleFill": 8,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Risedronate",
+    "sampleFill": 22,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Olmesartan",
+    "sampleFill": 18,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Benazepril",
+    "sampleFill": 6,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Hydralazine",
+    "sampleFill": 8,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Colchicine",
+    "sampleFill": 20,
+    "note": "Sample file price, not a pharmacy quote."
+  },
+  {
+    "name": "Diltiazem",
+    "sampleFill": 12,
+    "note": "Sample file price, not a pharmacy quote."
+  }
+]

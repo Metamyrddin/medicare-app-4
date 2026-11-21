@@ -1,0 +1,10 @@
+[
+  {
+    "id": "plan-aarp-rx",
+    "name": "AARP Medicare Rx Preferred",
+    "kind": "Sample Part D plan",
+    "premium": null,
+    "deductible": null,
+    "note": "This is a sample plan in the demo files, not a live quote."
+  }
+]

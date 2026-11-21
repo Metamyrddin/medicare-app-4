@@ -1,0 +1,83 @@
+# Medicare Companion — rules for every change
+
+Android-first Flutter demo. Plain-language Medicare answers for adults 65+. Chat and Voice ask the same way. Read this file before editing. The code wins over `docs/` when they disagree. Do not update `docs/` unless the user asks.
+
+## What must stay true
+
+Facts come only from the local files: `assets/data/faq.json`, the sample formulary, NADAC prices, plans, and Medicare Care Compare clinicians. A price, tier, premium, deductible, copay, clinician, clinic, or address that is not in those files is not shown. Say the file does not have it. Do not guess.
+
+The model decides what the person means. It may call the tools in `FactTools`. It must not invent the fact, and it must not replace a locked file answer with its own essay.
+
+Any wording of a topic the files actually cover uses that file answer. Do not gate this on phrases such as “what is”, “do not say what”, or “do not give a simple”. Extra words that are not in the files (`explain`, `mean`, `plain English`) do not change the answer.
+
+A shared word must not steal a different question. “Medicare” alone does not answer “Do I qualify for Medicare?”. “How do I enroll in Medicare Part B?” is not the Part B definition, because that definition does not say how to enroll. “Does Medicare cover stroke rehab?” is not the general “what is Medicare” line.
+
+If the files do not cover the question, do not force a nearby FAQ. There is no TRICARE definition in `faq.json`. Do not add one.
+
+An FAQ line that says “I do not have a Part B premium” is the file’s answer. `isRefusal` looks for “do not have”. Do not use that check to throw the FAQ away.
+
+`search_documents` must not replace an FAQ the question actually covers. A weak page must not become the whole answer. A locked drug, plan, or clinician result must not be rewritten by a later model sentence.
+
+Do not put `_onTopic` back into `_plainAnswer`. That dropped sentences the page test expects.
+
+## Clinicians
+
+The person’s specialty wins over the tool argument. Radiologist, surgeon, dentist, and pathologist are real specialties. Do not drop one or substitute another.
+
+Show up to 12 cards. The spoken line names only the first person, plus how many and the ZIP or place. Another city is ranked by specialty and the profile’s conditions, not by ZIP distance. Distance is only inside the profile’s own metro.
+
+A name the tool did not return is not shown. “Adam Alessio” is not in the file. Cards come from the tool result. A spoken list with no cards is a bug.
+
+The JSON sample has no radiologists. `assets/data/medicare.db` does, for seattle, denver, miami, dallas, and phoenix. Windows desktop usually cannot open SQLite, so it keeps the JSON. Do not remove the database path to “fix” desktop. Android is the real clinician list.
+
+While `clinicianSearchPending` is true, a clinician question says search is still loading and does not call the model.
+
+## Voice
+
+`grok-4.7` writes the answer. `grok-voice-latest` (Eve, PCM 24000 Hz) only speaks the sentence the app already chose. The voice session has no tools. The heard line is kept verbatim.
+
+One round button. A tap while Eve is speaking stops her and does not send. A transcript while she is speaking, if it is not an echo of her sentence, interrupts and asks that new question. A tap while an answer is still being written does nothing, so that answer is not thrown away. A pause that splits one question is joined into one question.
+
+`AppLifecycleState.inactive` is a screenshot. It must not stop the mic or the speech. `hidden`, `paused`, and `detached` stop the mic and the socket. An answer still being written is still shown. It is not spoken, because the socket is already closed. Do not bump the voice model serial inside `pauseForBackground`.
+
+Saved-chat replay uses the phone’s speech engine (`packages/saved_speech`). It does not use Eve.
+
+## Crisis
+
+A coverage question is not an emergency, even if it names stroke or an overdose. A first-person symptom happening now is “Call 911 now.” Self-harm wording includes 988. If they also asked a Medicare question, put the crisis line in front of the normal answer. Do not reopen this unless the user asks.
+
+## Profiles
+
+Margaret Chen 98101 Seattle, James Okonkwo 80202 Denver, Rosa Alvarez 33101 Miami. Not a login. Each profile has its own chat, saved chats, conditions, and medicines. Conditions and drugs are chosen from the lists. Free text is not saved. An answer stays on the profile that asked, even if the open profile changes. Chat and Voice share one request id so one answer cannot replace the other.
+
+The chat microphone only fills the text box. It does not send.
+
+## Do not
+
+- Do not migrate `package:flutter/material.dart` to `package:material_ui`. The analyzer info is expected.
+- Do not commit `android/` or `pubspec.lock`. `android/` is created locally with `flutter create .`.
+- Do not commit secrets. The key is `--dart-define=XAI_API_KEY` or `assets/secrets.json`. A `PASTE_` placeholder is not a key. Never print the key.
+- Do not route live answers back through `DeterministicComposer`. `keepHeardLine` stays identity.
+- Do not add a phrase list, a one-off proper name, or a fake FAQ row to paper over one screenshot.
+
+## Build, test, commit
+
+After a pull, a full restart (`R`) is required. Hot reload will not pick up answer-path changes.
+
+If their local `android/` fails the Flutter Gradle floor, bump it on that machine only: Android Gradle Plugin `9.3.1`, Kotlin `2.4.20`, Gradle wrapper `9.5.0`. Leave the plugin packages on their current classpath. Do not commit `android/`.
+
+`flutter analyze --no-fatal-infos` may report infos. Infos are fine. A new warning from your change is not.
+
+`flutter test` must pass. The runner sometimes fails to load with `WebSocketException: Invalid WebSocket upgrade request`. Re-run that file alone. Prefer `flutter test --concurrency=1`.
+
+One user-visible test per behavior change. Do not weaken a test to match a wrong answer.
+
+Commit as Metamyrddin and push. No force push.
+
+```
+GIT_AUTHOR_NAME=Metamyrddin
+GIT_AUTHOR_EMAIL=1900677+Metamyrddin@users.noreply.github.com
+GIT_COMMITTER_NAME=Metamyrddin
+GIT_COMMITTER_EMAIL=1900677+Metamyrddin@users.noreply.github.com
+git push origin HEAD
+```

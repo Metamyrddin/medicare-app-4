@@ -1,0 +1,29 @@
+name: release_permissions
+description: Android microphone permission helper for release builds.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  permission_handler: ^11.4.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.medicare.release_permissions
+        pluginClass: ReleasePermissionsPlugin
+      linux:
+        dartPluginClass: ReleasePermissionsStub
+      macos:
+        dartPluginClass: ReleasePermissionsStub
+      windows:
+        dartPluginClass: ReleasePermissionsStub
+      web:
+        pluginClass: ReleasePermissionsWeb
+        fileName: src/release_permissions_web.dart

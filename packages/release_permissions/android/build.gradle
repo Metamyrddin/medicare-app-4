@@ -1,0 +1,20 @@
+group = "com.medicare.release_permissions"
+version = "1.0-SNAPSHOT"
+
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace = "com.medicare.release_permissions"
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk = 21
+    }
+}

@@ -1,0 +1,346 @@
+[
+  {
+    "id": "what-is-medicare",
+    "title": "What Medicare is",
+    "keywords": [
+      "what is medicare",
+      "what's medicare",
+      "whats medicare"
+    ],
+    "answer": "Medicare is health insurance from the federal government. Most people get it at age 65. It has parts. Each part helps pay for different kinds of care."
+  },
+  {
+    "id": "part-a",
+    "title": "Part A",
+    "keywords": [
+      "part a",
+      "hospital stay"
+    ],
+    "answer": "Part A helps pay for a hospital stay, skilled nursing after a hospital stay, hospice, and some home health care. I do not have a Part A deductible in this sample. Call 1-800-MEDICARE or check your plan."
+  },
+  {
+    "id": "part-b",
+    "title": "Part B",
+    "keywords": [
+      "part b",
+      "doctor visits"
+    ],
+    "answer": "Part B helps pay for doctor visits, outpatient care, and some preventive care. I do not have a Part B premium or deductible in this sample. Call 1-800-MEDICARE or check your plan."
+  },
+  {
+    "id": "part-c",
+    "title": "Part C",
+    "keywords": [
+      "part c",
+      "medicare advantage",
+      "advantage plan"
+    ],
+    "answer": "Part C is also called Medicare Advantage. It is a private plan that bundles Part A and Part B, and it often includes Part D. This sample does not have Advantage premiums or networks. Call 1-800-MEDICARE or check the plan."
+  },
+  {
+    "id": "part-d",
+    "title": "Part D",
+    "keywords": [
+      "part d",
+      "drug coverage",
+      "prescription drug plan"
+    ],
+    "answer": "Part D helps pay for prescription drugs. You get it through a private plan. This demo uses a sample Part D plan called AARP Medicare Rx Preferred."
+  },
+  {
+    "id": "original-vs-advantage",
+    "title": "Original and Advantage",
+    "keywords": [
+      "original medicare"
+    ],
+    "answer": "Original Medicare is Part A and Part B from the government. You can add a Part D drug plan, and some people add a Medigap policy. Medicare Advantage is a private plan that takes the place of Original Medicare for covered care. I do not have a recommendation for which one fits you."
+  },
+  {
+    "id": "enroll-part-b",
+    "title": "How to enroll in Part B",
+    "keywords": [
+      "enroll in part b",
+      "sign up for part b"
+    ],
+    "answer": "I do not have the steps to sign up for Part B in this sample. Signing up is not the same thing as what Part B pays for. Call Social Security or 1-800-MEDICARE and ask them to walk you through enrollment."
+  },
+  {
+    "id": "enroll-when",
+    "title": "When to enroll",
+    "keywords": [
+      "when do i enroll",
+      "sign up for medicare",
+      "initial enrollment"
+    ],
+    "answer": "The first chance to sign up for Medicare is around your 65th birthday. The window is the three months before your birthday month, your birthday month, and the three months after. There are later chances if you miss that window. I do not have your dates. Call 1-800-MEDICARE."
+  },
+  {
+    "id": "qualify",
+    "title": "Who qualifies",
+    "keywords": [
+      "do i qualify",
+      "eligible for medicare",
+      "eligibility"
+    ],
+    "answer": "Most people qualify at 65 if they, or a spouse, worked and paid Medicare taxes long enough. Some people qualify earlier because of a disability, ALS, or permanent kidney failure. I do not have your work history. Call Social Security or 1-800-MEDICARE."
+  },
+  {
+    "id": "extra-help",
+    "title": "Extra Help",
+    "keywords": [
+      "extra help",
+      "low income subsidy"
+    ],
+    "answer": "Extra Help is a program that can lower Part D drug costs for people with limited income and savings. I do not have your income in this sample, so I cannot say if you qualify. Apply through Social Security or ask 1-800-MEDICARE."
+  },
+  {
+    "id": "medigap",
+    "title": "Medigap",
+    "keywords": [
+      "medigap",
+      "medicare supplement"
+    ],
+    "answer": "Medigap is extra insurance from a private company. It can help pay costs that Original Medicare does not pay, such as some deductibles and coinsurance. It is not the same as Medicare Advantage. I do not have Medigap prices in this sample."
+  },
+  {
+    "id": "coverage-gap",
+    "title": "Coverage gap",
+    "keywords": [
+      "coverage gap",
+      "donut hole"
+    ],
+    "answer": "The old Part D coverage gap, sometimes called the donut hole, is not how this sample describes a dollar limit for this year. I do not have this year's out-of-pocket number in the file. Call 1-800-MEDICARE or check your plan."
+  },
+  {
+    "id": "not-covered",
+    "title": "What is not covered",
+    "keywords": [
+      "not cover",
+      "does not cover"
+    ],
+    "answer": "Original Medicare does not pay for long-term custodial care, most dental care, most eyeglasses, or most hearing aids. It also does not cover everything in full. You can still owe a deductible, coinsurance, or a copay. I do not have your bill."
+  },
+  {
+    "id": "dental",
+    "title": "Dental",
+    "keywords": [
+      "dental"
+    ],
+    "answer": "Original Medicare does not pay for routine dental care, such as cleanings, fillings, or dentures. Some Medicare Advantage plans offer dental as an extra. I do not have that extra in this sample. Check the plan."
+  },
+  {
+    "id": "vision",
+    "title": "Vision",
+    "keywords": [
+      "vision",
+      "eyeglasses"
+    ],
+    "answer": "Original Medicare does not pay for routine eye exams for glasses, or for the glasses themselves. It can help pay for some eye care when it is tied to an illness, such as cataract surgery. I do not have your exam in the file."
+  },
+  {
+    "id": "hearing",
+    "title": "Hearing",
+    "keywords": [
+      "hearing aid",
+      "hearing aids"
+    ],
+    "answer": "Original Medicare does not pay for hearing aids or exams to fit them. It can help pay for a hearing exam your doctor orders for a medical reason. I do not have a hearing-aid price in this sample."
+  },
+  {
+    "id": "skilled-nursing",
+    "title": "Skilled nursing",
+    "keywords": [
+      "skilled nursing"
+    ],
+    "answer": "Part A can help pay for a short stay in a skilled nursing facility after a qualifying hospital stay, when you need skilled care such as nursing or therapy. I do not have a day count or a deductible for you in this sample. Call 1-800-MEDICARE."
+  },
+  {
+    "id": "nursing-home",
+    "title": "Nursing home",
+    "keywords": [
+      "nursing home",
+      "custodial",
+      "long-term care"
+    ],
+    "answer": "Medicare does not pay for long-term custodial care, such as help with bathing and dressing over a long time in a nursing home. A short skilled stay after a hospital stay is different, and Part A may help with that. I do not have your stay in the file."
+  },
+  {
+    "id": "hospice",
+    "title": "Hospice",
+    "keywords": [
+      "hospice"
+    ],
+    "answer": "Part A can help pay for hospice if a doctor says you have a terminal illness and you choose comfort care instead of curative care. I do not have your doctor's note in this sample. Call 1-800-MEDICARE or the hospice."
+  },
+  {
+    "id": "home-health",
+    "title": "Home health",
+    "keywords": [
+      "home health",
+      "home care"
+    ],
+    "answer": "Medicare can help pay for part-time skilled home health care when a doctor orders it and you are homebound. It does not pay for round-the-clock home help or for someone to do chores only. I do not have an order for you in the file."
+  },
+  {
+    "id": "preventive",
+    "title": "Preventive care",
+    "keywords": [
+      "preventive",
+      "screening",
+      "mammogram",
+      "colonoscopy"
+    ],
+    "answer": "Part B helps pay for many preventive services, such as a yearly wellness visit and certain screenings and vaccines, when the doctor accepts Medicare. I do not have a list of every screening in this sample. Ask the office or call 1-800-MEDICARE."
+  },
+  {
+    "id": "wellness-visit",
+    "title": "Wellness visit",
+    "keywords": [
+      "wellness visit",
+      "annual wellness",
+      "welcome to medicare"
+    ],
+    "answer": "The Welcome to Medicare visit and the yearly wellness visit are check-ins to plan your care. They are not a full head-to-toe physical. Part B helps pay for them when the doctor accepts Medicare. I do not have your appointment in the file."
+  },
+  {
+    "id": "late-penalty",
+    "title": "Late penalty",
+    "keywords": [
+      "late penalty",
+      "late enrollment"
+    ],
+    "answer": "If you delay Part B without other coverage that Medicare counts, the premium can go up by 10 percent for each full 12-month period you waited. Part D can have a penalty too. I do not have your penalty amount. Call 1-800-MEDICARE."
+  },
+  {
+    "id": "aep",
+    "title": "Fall open enrollment",
+    "keywords": [
+      "open enrollment",
+      "annual enrollment"
+    ],
+    "answer": "Each fall, from October 15 through December 7, you can join, switch, or drop a Medicare Advantage plan or a Part D plan. Changes start January 1. I do not have your current enrollment in this sample."
+  },
+  {
+    "id": "ma-oep",
+    "title": "Advantage open enrollment",
+    "keywords": [
+      "advantage open enrollment"
+    ],
+    "answer": "From January 1 through March 31, if you are already in a Medicare Advantage plan, you can switch to another Advantage plan or return to Original Medicare. I do not have your plan choice in the file."
+  },
+  {
+    "id": "special-enrollment",
+    "title": "Special enrollment",
+    "keywords": [
+      "special enrollment",
+      "still working"
+    ],
+    "answer": "If you or a spouse are still working and have group health coverage, you may be able to delay Part B and sign up later without a penalty. I do not have your job or your insurance card in this sample. Call 1-800-MEDICARE before you drop coverage."
+  },
+  {
+    "id": "observation",
+    "title": "Observation",
+    "keywords": [
+      "observation"
+    ],
+    "answer": "A hospital can keep you under observation, which is outpatient, even if you stay overnight. That is not the same as an inpatient admission. It can change what Part A pays and whether a later skilled nursing stay is covered. Ask the hospital if you are inpatient."
+  },
+  {
+    "id": "ambulance",
+    "title": "Ambulance",
+    "keywords": [
+      "ambulance"
+    ],
+    "answer": "Part B can help pay for an ambulance when other transport would endanger your health and the trip is medically necessary. I do not have a copay for you in this sample. Call 1-800-MEDICARE if a bill looks wrong."
+  },
+  {
+    "id": "mental-health",
+    "title": "Mental health",
+    "keywords": [
+      "mental health",
+      "therapy",
+      "counseling"
+    ],
+    "answer": "Part B can help pay for outpatient mental health care, such as visits with a psychiatrist or therapist who accepts Medicare. Part A can help if you are admitted to a hospital for mental health care. I do not have your copay in this sample."
+  },
+  {
+    "id": "dme",
+    "title": "Equipment",
+    "keywords": [
+      "walker",
+      "wheelchair",
+      "oxygen"
+    ],
+    "answer": "Part B can help pay for durable medical equipment, such as a walker, wheelchair, or home oxygen, when a doctor orders it and the supplier is enrolled in Medicare. I do not have a rental price in this sample."
+  },
+  {
+    "id": "insulin",
+    "title": "Insulin",
+    "keywords": [
+      "insulin"
+    ],
+    "answer": "Covered insulin under Medicare has a monthly cap set in law. I do not have your plan's insulin price, and I will not guess it. Check the plan's formulary or call 1-800-MEDICARE."
+  },
+  {
+    "id": "surgery",
+    "title": "Surgery",
+    "keywords": [
+      "surgery"
+    ],
+    "answer": "Inpatient surgery is usually billed under Part A. Outpatient surgery is usually billed under Part B. I do not have a facility fee or a surgeon's fee in this sample. Ask the hospital which setting they plan to use."
+  },
+  {
+    "id": "stroke-rehab",
+    "title": "Stroke rehab",
+    "keywords": [
+      "stroke rehab",
+      "cover stroke"
+    ],
+    "answer": "Part A can help pay for stroke rehab in a hospital or a skilled nursing facility after a hospital stay, when the care is skilled. Part B can help pay for outpatient therapy. I do not have your benefit details. This is not emergency advice."
+  },
+  {
+    "id": "appeal",
+    "title": "Appeals",
+    "keywords": [
+      "appeal",
+      "denied"
+    ],
+    "answer": "If Medicare or your plan denies a service, you can appeal. The denial letter should say how and by when. I do not have your letter in this sample. Follow the dates on that letter or call 1-800-MEDICARE."
+  },
+  {
+    "id": "prior-auth",
+    "title": "Prior authorization",
+    "keywords": [
+      "prior authorization",
+      "prior auth"
+    ],
+    "answer": "Some private plans must approve a service or a drug before they pay. That is called prior authorization. Original Medicare uses it less often. I do not have your plan's rules in this sample. Ask the plan before the visit."
+  },
+  {
+    "id": "dual",
+    "title": "Medicare and Medicaid",
+    "keywords": [
+      "medicaid",
+      "dual eligible"
+    ],
+    "answer": "Some people have both Medicare and Medicaid. Medicaid can help pay Medicare premiums and costs that Medicare does not pay. I do not know if you have Medicaid. Ask your state Medicaid office or 1-800-MEDICARE."
+  },
+  {
+    "id": "assignment",
+    "title": "Doctors who accept Medicare",
+    "keywords": [
+      "assignment",
+      "accept medicare"
+    ],
+    "answer": "A doctor who accepts assignment agrees to Medicare's approved amount. You can still owe coinsurance. A doctor who has opted out of Medicare can bill you privately. Ask the office before you go. I do not have a participation flag on every sample card."
+  },
+  {
+    "id": "helpline",
+    "title": "Phone number",
+    "keywords": [
+      "1-800-medicare",
+      "phone number"
+    ],
+    "answer": "The Medicare helpline is 1-800-MEDICARE, which is 1-800-633-4227. It is open all day, every day. TTY is 1-877-486-2048. This app is a sample and cannot see your record."
+  }
+]

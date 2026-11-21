@@ -1,0 +1,640 @@
+[
+  {
+    "name": "Metformin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "glucophage"
+    ]
+  },
+  {
+    "name": "Glipizide",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "glucotrol"
+    ]
+  },
+  {
+    "name": "Glimepiride",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "amaryl"
+    ]
+  },
+  {
+    "name": "Glyburide",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Sitagliptin",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "januvia"
+    ]
+  },
+  {
+    "name": "Linagliptin",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "tradjenta"
+    ]
+  },
+  {
+    "name": "Pioglitazone",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "actos"
+    ]
+  },
+  {
+    "name": "Empagliflozin",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "jardiance"
+    ]
+  },
+  {
+    "name": "Dapagliflozin",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "farxiga"
+    ]
+  },
+  {
+    "name": "Canagliflozin",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "invokana"
+    ]
+  },
+  {
+    "name": "Semaglutide",
+    "tier": 4,
+    "form": "30-day sample fill",
+    "aliases": [
+      "ozempic",
+      "wegovy"
+    ]
+  },
+  {
+    "name": "Insulin glargine",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "lantus"
+    ]
+  },
+  {
+    "name": "Insulin lispro",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "humalog"
+    ]
+  },
+  {
+    "name": "Lisinopril",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "prinivil",
+      "zestril"
+    ]
+  },
+  {
+    "name": "Enalapril",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Ramipril",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "altace"
+    ]
+  },
+  {
+    "name": "Losartan",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "cozaar"
+    ]
+  },
+  {
+    "name": "Valsartan",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "diovan"
+    ]
+  },
+  {
+    "name": "Amlodipine",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "norvasc"
+    ]
+  },
+  {
+    "name": "Metoprolol",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "lopressor"
+    ]
+  },
+  {
+    "name": "Carvedilol",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "coreg"
+    ]
+  },
+  {
+    "name": "Atenolol",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Hydrochlorothiazide",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "hctz"
+    ]
+  },
+  {
+    "name": "Furosemide",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "lasix"
+    ]
+  },
+  {
+    "name": "Spironolactone",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Atorvastatin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "lipitor"
+    ]
+  },
+  {
+    "name": "Simvastatin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "zocor"
+    ]
+  },
+  {
+    "name": "Rosuvastatin",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "crestor"
+    ]
+  },
+  {
+    "name": "Pravastatin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Ezetimibe",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "zetia"
+    ]
+  },
+  {
+    "name": "Warfarin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "coumadin"
+    ]
+  },
+  {
+    "name": "Apixaban",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "eliquis"
+    ]
+  },
+  {
+    "name": "Rivaroxaban",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "xarelto"
+    ]
+  },
+  {
+    "name": "Clopidogrel",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "plavix"
+    ]
+  },
+  {
+    "name": "Meloxicam",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "mobic"
+    ]
+  },
+  {
+    "name": "Ibuprofen",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Gabapentin",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "neurontin"
+    ]
+  },
+  {
+    "name": "Tramadol",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Allopurinol",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Levothyroxine",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "synthroid"
+    ]
+  },
+  {
+    "name": "Alendronate",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "fosamax"
+    ]
+  },
+  {
+    "name": "Pantoprazole",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "protonix"
+    ]
+  },
+  {
+    "name": "Omeprazole",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "prilosec"
+    ]
+  },
+  {
+    "name": "Famotidine",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "pepcid"
+    ]
+  },
+  {
+    "name": "Sertraline",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "zoloft"
+    ]
+  },
+  {
+    "name": "Fluoxetine",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "prozac"
+    ]
+  },
+  {
+    "name": "Escitalopram",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "lexapro"
+    ]
+  },
+  {
+    "name": "Duloxetine",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "cymbalta"
+    ]
+  },
+  {
+    "name": "Bupropion",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "wellbutrin"
+    ]
+  },
+  {
+    "name": "Donepezil",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "aricept"
+    ]
+  },
+  {
+    "name": "Albuterol",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "ventolin"
+    ]
+  },
+  {
+    "name": "Tiotropium",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "spiriva"
+    ]
+  },
+  {
+    "name": "Montelukast",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "singulair"
+    ]
+  },
+  {
+    "name": "Prednisone",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Amoxicillin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Azithromycin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "zithromax"
+    ]
+  },
+  {
+    "name": "Doxycycline",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Tamsulosin",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "flomax"
+    ]
+  },
+  {
+    "name": "Latanoprost",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "xalatan"
+    ]
+  },
+  {
+    "name": "Potassium chloride",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Methotrexate",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Anastrozole",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Tamoxifen",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Fentanyl patch",
+    "tier": 4,
+    "form": "30-day sample fill",
+    "aliases": [
+      "duragesic"
+    ]
+  },
+  {
+    "name": "Digoxin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Isosorbide",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Clonidine",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Nifedipine",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Propranolol",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Fenofibrate",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Naproxen",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Cyclobenzaprine",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Memantine",
+    "tier": 3,
+    "form": "30-day sample fill",
+    "aliases": [
+      "namenda"
+    ]
+  },
+  {
+    "name": "Fluticasone",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Ondansetron",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "zofran"
+    ]
+  },
+  {
+    "name": "Finasteride",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Oxybutynin",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Folic acid",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Hydroxychloroquine",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Letrozole",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Cephalexin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "keflex"
+    ]
+  },
+  {
+    "name": "Ciprofloxacin",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": [
+      "cipro"
+    ]
+  },
+  {
+    "name": "Risedronate",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Olmesartan",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": [
+      "benicar"
+    ]
+  },
+  {
+    "name": "Benazepril",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Hydralazine",
+    "tier": 1,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Colchicine",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  },
+  {
+    "name": "Diltiazem",
+    "tier": 2,
+    "form": "30-day sample fill",
+    "aliases": []
+  }
+]
