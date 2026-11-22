@@ -34,13 +34,15 @@ While `clinicianSearchPending` is true, a clinician question says search is stil
 
 ## Voice
 
-`grok-4.7` writes the answer. `grok-voice-latest` (Eve, PCM 24000 Hz) only speaks the sentence the app already chose. The voice session has no tools. The heard line is kept verbatim.
+`grok-4.7` writes the answer. Eve (`grok-voice-latest`, xAI TTS, voice id `eve`) only speaks the sentence the app already chose. The voice session has no tools. The heard line is kept verbatim. No voice feature uses the phone voice, including saved replay. If Eve cannot speak, the words stay on the screen. Do not call `SavedSpeech`, `flutter_tts`, or the device speech engine.
+
+Chat and Voice are separate threads. A question on one tab does not appear on the other. Saved stores both and labels each one Chat or Voice. Replay uses Eve only.
 
 One round button. A tap while Eve is speaking stops her and does not send. A transcript while she is speaking, if it is not an echo of her sentence, interrupts and asks that new question. A tap while an answer is still being written does nothing, so that answer is not thrown away. A pause that splits one question is joined into one question.
 
 `AppLifecycleState.inactive` is a screenshot. It must not stop the mic or the speech. `hidden`, `paused`, and `detached` stop the mic and the socket. An answer still being written is still shown. It is not spoken, because the socket is already closed. Do not bump the voice model serial inside `pauseForBackground`.
 
-Saved-chat replay uses the phone’s speech engine (`packages/saved_speech`). It does not use Eve.
+Saved replay uses Eve only. It never uses the phone voice or `packages/saved_speech`. If Eve cannot speak, the words stay on the screen.
 
 ## Crisis
 
@@ -48,7 +50,7 @@ A coverage question is not an emergency, even if it names stroke or an overdose.
 
 ## Profiles
 
-Margaret Chen 98101 Seattle, James Okonkwo 80202 Denver, Rosa Alvarez 33101 Miami. Not a login. Each profile has its own chat, saved chats, conditions, and medicines. Conditions and drugs are chosen from the lists. Free text is not saved. An answer stays on the profile that asked, even if the open profile changes. Chat and Voice share one request id so one answer cannot replace the other.
+Margaret Chen 98101 Seattle, James Okonkwo 80202 Denver, Rosa Alvarez 33101 Miami. Not a login. Each profile has its own Chat thread, Voice thread, saved chats, conditions, and medicines. Conditions and drugs are chosen from the lists. Free text is not saved. An answer stays on the profile that asked, even if the open profile changes. Chat and Voice share one request id so one answer cannot replace the other. They do not share a transcript.
 
 The chat microphone only fills the text box. It does not send.
 

@@ -1,5 +1,5 @@
 name: saved_speech
-description: Replay a saved chat with the phone speech engine. Not Eve.
+description: Unused layout package. Spoken answers use Eve only, never the phone.
 publish_to: "none"
 version: 0.1.0
 
@@ -9,4 +9,3 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_tts: ^4.2.2

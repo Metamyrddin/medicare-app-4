@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:release_permissions/release_permissions.dart';
-import 'package:saved_speech/saved_speech.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../answer/models.dart';
@@ -99,7 +98,7 @@ class _CompanionShellState extends State<CompanionShell> with WidgetsBindingObse
     final pages = [
       ChatPage(store: store, speech: _speech),
       VoicePage(store: store, speech: _speech, speaker: _speaker, apiKey: _apiKey),
-      SavedPage(store: store),
+      SavedPage(store: store, speaker: _speaker, apiKey: _apiKey),
       ProfilePage(store: store),
       SettingsPage(store: store, eveReady: _keyReady),
     ];
@@ -149,7 +148,7 @@ class _ChatPageState extends State<ChatPage> {
     if (widget.store.busy) return;
     final turn = widget.store.beginTurn();
     if (turn == null) return;
-    widget.store.ask(widget.store.activeId, text);
+    widget.store.ask(widget.store.activeId, text, Lane.chat);
     widget.store.endTurn(turn);
     _controller.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -185,15 +184,19 @@ class _ChatPageState extends State<ChatPage> {
     return Column(
       children: [
         _Header(store: widget.store, trailing: [
-          TextButton(onPressed: widget.store.saveChat, child: const Text('Save')),
-          TextButton(onPressed: widget.store.clearChat, child: const Text('New')),
+          TextButton(onPressed: () => widget.store.saveChat(Lane.chat), child: const Text('Save')),
+          TextButton(onPressed: () => widget.store.clearLane(Lane.chat), child: const Text('New')),
         ]),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Text('Text only. Voice keeps its own conversation. The microphone only fills the box. It does not send, and Chat is not spoken aloud.'),
+        ),
         Expanded(
           child: ListView(
             controller: _scroll,
             padding: const EdgeInsets.all(16),
             children: [
-              for (final message in bucket.messages) _Bubble(message: message),
+              for (final message in bucket.chatMessages) _Bubble(message: message),
             ],
           ),
         ),
@@ -233,7 +236,7 @@ class VoicePage extends StatefulWidget {
 
 class _VoicePageState extends State<VoicePage> {
   var _phase = 'idle';
-  var _note = 'Tap and ask. I speak only the answer already chosen from the files.';
+  var _note = 'Tap and ask. Eve speaks only the answer already chosen from the files.';
   final _typed = TextEditingController();
   var _token = 0;
 
@@ -254,12 +257,12 @@ class _VoicePageState extends State<VoicePage> {
       _note = 'Checking the sample files.';
     });
     try {
-      final answer = widget.store.ask(widget.store.activeId, text);
+      final answer = widget.store.ask(widget.store.activeId, text, Lane.voice);
       if (!mounted || token != _token || answer == null) {
         if (mounted) setState(() => _phase = 'idle');
         return;
       }
-      final spoken = answer.repeatLast ? widget.store.lastSpoken(widget.store.activeId) : answer.spoken;
+      final spoken = answer.repeatLast ? widget.store.lastSpoken(widget.store.activeId, Lane.voice) : answer.spoken;
       if (spoken == null) {
         if (mounted) setState(() => _phase = 'idle');
         return;
@@ -276,13 +279,13 @@ class _VoicePageState extends State<VoicePage> {
       }
       setState(() {
         _phase = 'speaking';
-        _note = widget.apiKey == null ? 'Speaking with this phone.' : 'Eve is speaking the file answer.';
+        _note = 'Eve is speaking the file answer.';
       });
-      await widget.speaker.speakChosen(spoken, key: widget.apiKey, rate: widget.store.speechRate);
+      final status = await widget.speaker.speakChosen(spoken, key: widget.apiKey, rate: widget.store.speechRate);
       if (mounted && token == _token) {
         setState(() {
           _phase = 'idle';
-          _note = 'Tap to ask another question.';
+          _note = status == 'unavailable' ? eveUnavailable : 'Tap to ask another question.';
         });
       }
     } finally {
@@ -352,27 +355,26 @@ class _VoicePageState extends State<VoicePage> {
 
   @override
   Widget build(BuildContext context) {
-    final messages = widget.store.buckets[widget.store.activeId]!.messages;
-    ChatMessage? latest;
-    for (var i = messages.length - 1; i >= 0; i--) {
-      if (messages[i].role == 'assistant') {
-        latest = messages[i];
-        break;
-      }
-    }
+    final messages = widget.store.buckets[widget.store.activeId]!.voiceMessages;
     final caption = _phase == 'listening' ? 'Tap to send' : _phase == 'speaking' ? 'Tap to stop' : _phase == 'thinking' ? 'One moment' : 'Tap to talk';
     return Column(
       children: [
-        _Header(store: widget.store),
+        _Header(store: widget.store, trailing: [
+          TextButton(onPressed: () => widget.store.saveChat(Lane.voice), child: const Text('Save')),
+          TextButton(onPressed: () => widget.store.clearLane(Lane.voice), child: const Text('New')),
+        ]),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              const Text('Voice · Eve only. This conversation stays here. Chat is separate.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F5F5C))),
+              const SizedBox(height: 8),
               Text(_note, style: const TextStyle(fontSize: 18)),
-              if (latest != null) ...[
-                const SizedBox(height: 16),
-                Text(latest.text, style: const TextStyle(fontSize: 22, height: 1.35)),
-                _Cards(cards: latest.cards),
+              for (final message in messages) ...[
+                const SizedBox(height: 14),
+                Text(message.role == 'user' ? 'You' : 'Eve reads this', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                Text(message.text, style: const TextStyle(fontSize: 20, height: 1.35)),
+                _Cards(cards: message.cards),
               ],
             ],
           ),
@@ -403,8 +405,10 @@ class _VoicePageState extends State<VoicePage> {
 }
 
 class SavedPage extends StatefulWidget {
-  const SavedPage({super.key, required this.store});
+  const SavedPage({super.key, required this.store, required this.speaker, required this.apiKey});
   final CompanionStore store;
+  final Speaker speaker;
+  final String? apiKey;
   @override
   State<SavedPage> createState() => _SavedPageState();
 }
@@ -412,13 +416,25 @@ class SavedPage extends StatefulWidget {
 class _SavedPageState extends State<SavedPage> {
   SavedChat? _open;
   var _line = -1;
+  var _note = '';
 
   Future<void> _replay(SavedChat chat) async {
     final lines = chat.messages.where((message) => message.role == 'assistant' && message.spoken != null).map((message) => message.spoken!).toList();
+    if (lines.isEmpty) {
+      setState(() => _note = 'This Chat was typed. There is nothing for Eve to read aloud.');
+      return;
+    }
+    setState(() => _note = '');
     for (var i = 0; i < lines.length; i++) {
       if (!mounted || _open?.id != chat.id) return;
       setState(() => _line = i);
-      await SavedSpeech.speak(lines[i], rate: widget.store.speechRate);
+      final status = await widget.speaker.speakChosen(lines[i], key: widget.apiKey, rate: widget.store.speechRate);
+      if (!mounted || _open?.id != chat.id) return;
+      if (status == 'stopped') break;
+      if (status == 'unavailable') {
+        setState(() => _note = eveUnavailable);
+        break;
+      }
     }
     if (mounted) setState(() => _line = -1);
   }
@@ -428,15 +444,25 @@ class _SavedPageState extends State<SavedPage> {
     final saved = widget.store.buckets[widget.store.activeId]!.saved;
     if (_open != null) {
       final chat = _open!;
-      final spoken = chat.messages.where((message) => message.role == 'assistant').toList();
+      final spoken = chat.messages.where((message) => message.role == 'assistant' && message.spoken != null).toList();
       return Column(
         children: [
           Row(children: [
-            TextButton(onPressed: () { SavedSpeech.stop(); setState(() { _open = null; _line = -1; }); }, child: const Text('Back')),
+            TextButton(onPressed: () { widget.speaker.stop(); setState(() { _open = null; _line = -1; _note = ''; }); }, child: const Text('Back')),
             const Spacer(),
-            FilledButton(onPressed: () => _replay(chat), child: const Text('Replay')),
+            FilledButton(onPressed: () => _replay(chat), child: const Text('Replay with Eve')),
           ]),
-          const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Replay uses this phone, not Eve.')),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                _KindMark(kind: chat.kind),
+                const SizedBox(width: 8),
+                const Expanded(child: Text('Replay uses Eve, never the phone.')),
+              ],
+            ),
+          ),
+          if (_note.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text(_note)),
           Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
             for (final message in chat.messages)
               Container(
@@ -452,16 +478,32 @@ class _SavedPageState extends State<SavedPage> {
       padding: const EdgeInsets.all(16),
       children: [
         Text('Saved', style: Theme.of(context).textTheme.headlineMedium),
-        Text("Only ${widget.store.active.firstName}'s chats are here."),
+        Text("Only ${widget.store.active.firstName}'s chats are here. Chat and Voice are labeled."),
         const SizedBox(height: 12),
-        if (saved.isEmpty) const Text('Nothing saved yet. On Chat, tap Save after a question you want to keep.'),
+        if (saved.isEmpty) const Text('Nothing saved yet. On Chat or Voice, tap Save after a question you want to keep.'),
         for (final item in saved)
           ListTile(
+            leading: _KindMark(kind: item.kind),
             title: Text(item.title),
             trailing: IconButton(onPressed: () => widget.store.removeSaved(item.id), icon: const Icon(Icons.delete_outline)),
-            onTap: () => setState(() => _open = item),
+            onTap: () => setState(() { _open = item; _note = ''; _line = -1; }),
           ),
       ],
+    );
+  }
+}
+
+class _KindMark extends StatelessWidget {
+  const _KindMark({required this.kind});
+  final Lane kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final voice = kind == Lane.voice;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: voice ? const Color(0xFFC24B32) : const Color(0xFF0F5F5C), borderRadius: BorderRadius.circular(20)),
+      child: Text(voice ? 'Voice' : 'Chat', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -528,13 +570,13 @@ class SettingsPage extends StatelessWidget {
         Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
         Text('Speech rate ${store.speechRate.toStringAsFixed(1)}'),
         Slider(min: 0.7, max: 1.5, divisions: 8, value: store.speechRate, onChanged: store.setRate),
-        const Text('0.7 is slower. 1.5 is faster.'),
+        const Text('0.7 is slower. 1.5 is faster. Only Eve uses this speed.'),
         const SizedBox(height: 12),
-        Text(eveReady ? 'Eve speaks the chosen sentence. The key is not shown.' : 'No API key. Voice uses this phone until you set XAI_API_KEY.'),
+        Text(eveReady ? "Eve only. The phone's voice is never used." : "Eve is not available. Spoken answers stay on the screen. The phone's voice is not used."),
         const SizedBox(height: 12),
         Text('${facts.faqs.length} answers · ${facts.drugs.length} medicines · ${facts.clinicians.length} clinicians · ${facts.plans.length} plan'),
         const SizedBox(height: 12),
-        OutlinedButton(onPressed: store.clearChat, child: const Text("Clear this person's chat")),
+        OutlinedButton(onPressed: store.clearChat, child: const Text("Clear this person's Chat and Voice")),
         const SizedBox(height: 16),
         const Text('Practice files only. Not a Medicare plan and not medical advice. For an emergency, call 911. For Medicare, call 1-800-MEDICARE.'),
       ],

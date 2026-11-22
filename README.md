@@ -48,7 +48,7 @@ Five tabs: **Chat**, **Voice**, **Saved**, **Profile**, **Settings**.
 
 These are sample people, not a login. Each one keeps their own chat, saved chats, conditions, and medicines. Conditions and medicines are chosen from the lists. Typed free text is not saved as a medicine.
 
-Chat answers in writing. The chat microphone only fills the box. It does not send. Voice uses one round button. Tap to talk, pause when you finish, tap again while Eve is speaking to stop her without sending a new question. Saved replay uses this phone's voice, not Eve.
+Chat and Voice are separate conversations. A question on one tab does not appear on the other. The chat microphone only fills the box. It does not send, and Chat is not spoken aloud. Voice uses one round button. Tap to talk, pause when you finish, tap again while Eve is speaking to stop her without sending a new question. Saved stores both and labels each one Chat or Voice. Replay uses Eve only. If Eve cannot speak, the words stay on the screen. This app never uses the phone's voice.
 
 ## Where answers come from
 
@@ -66,7 +66,7 @@ If a file does not have the fact, the app says so.
 
 ## API key
 
-Eve speaks the sentence the app already chose. Without a key, that same sentence is spoken by the phone.
+Eve speaks the sentence the app already chose, including saved replay. Without a key, that sentence stays on the screen. The phone's voice is never used.
 
 Do not commit a real key. Either:
 

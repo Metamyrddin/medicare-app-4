@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../answer/engine.dart';
 import '../answer/models.dart';
 
+enum Lane { chat, voice }
+
 class ChatMessage {
   ChatMessage({required this.id, required this.role, required this.text, this.spoken, this.cards = const [], this.crisis, this.source});
   final String id;
@@ -18,19 +20,32 @@ class ChatMessage {
 }
 
 class SavedChat {
-  SavedChat({required this.id, required this.title, required this.messages});
+  SavedChat({required this.id, required this.title, required this.kind, required this.messages});
   final String id;
   final String title;
+  final Lane kind;
   final List<ChatMessage> messages;
 }
 
 class Bucket {
-  Bucket({required this.conditions, required this.prescriptions, required this.messages, required this.saved, this.topic});
+  Bucket({
+    required this.conditions,
+    required this.prescriptions,
+    required this.chatMessages,
+    required this.voiceMessages,
+    required this.saved,
+    this.chatTopic,
+    this.voiceTopic,
+  });
   List<String> conditions;
   List<String> prescriptions;
-  List<ChatMessage> messages;
+  List<ChatMessage> chatMessages;
+  List<ChatMessage> voiceMessages;
   List<SavedChat> saved;
-  Topic? topic;
+  Topic? chatTopic;
+  Topic? voiceTopic;
+
+  List<ChatMessage> messagesFor(Lane lane) => lane == Lane.voice ? voiceMessages : chatMessages;
 }
 
 class CompanionStore extends ChangeNotifier {
@@ -39,7 +54,8 @@ class CompanionStore extends ChangeNotifier {
       buckets[profile.id] = Bucket(
         conditions: [...profile.conditions],
         prescriptions: [...profile.prescriptions],
-        messages: [_welcome(profile.firstName)],
+        chatMessages: [_chatWelcome(profile.firstName)],
+        voiceMessages: [_voiceWelcome(profile.firstName)],
         saved: [],
       );
     }
@@ -101,15 +117,21 @@ class CompanionStore extends ChangeNotifier {
     _save();
   }
 
-  Answer? ask(String profileId, String question) {
+  Answer? ask(String profileId, String question, Lane lane) {
     final trimmed = question.trim();
     if (trimmed.isEmpty) return null;
     final bucket = buckets[profileId]!;
-    final answer = answerQuestion(trimmed, live(profileId), catalog.facts, bucket.topic);
+    final topic = lane == Lane.voice ? bucket.voiceTopic : bucket.chatTopic;
+    final answer = answerQuestion(trimmed, live(profileId), catalog.facts, topic);
     if (answer.repeatLast) return answer;
-    bucket.topic = answer.topic;
-    bucket.messages.add(ChatMessage(id: _id(), role: 'user', text: trimmed));
-    bucket.messages.add(ChatMessage(
+    if (lane == Lane.voice) {
+      bucket.voiceTopic = answer.topic;
+    } else {
+      bucket.chatTopic = answer.topic;
+    }
+    final messages = bucket.messagesFor(lane);
+    messages.add(ChatMessage(id: _id(), role: 'user', text: trimmed));
+    messages.add(ChatMessage(
       id: _id(),
       role: 'assistant',
       text: answer.text,
@@ -123,8 +145,8 @@ class CompanionStore extends ChangeNotifier {
     return answer;
   }
 
-  String? lastSpoken(String profileId) {
-    final messages = buckets[profileId]?.messages ?? [];
+  String? lastSpoken(String profileId, Lane lane) {
+    final messages = buckets[profileId]?.messagesFor(lane) ?? [];
     for (var i = messages.length - 1; i >= 0; i--) {
       final spoken = messages[i].spoken;
       if (messages[i].role == 'assistant' && spoken != null) return spoken;
@@ -132,11 +154,21 @@ class CompanionStore extends ChangeNotifier {
     return null;
   }
 
-  void saveChat() {
+  void saveChat(Lane lane) {
     final bucket = buckets[activeId]!;
-    if (!bucket.messages.any((message) => message.role == 'user')) return;
-    final title = bucket.messages.firstWhere((message) => message.role == 'user').text;
-    bucket.saved.insert(0, SavedChat(id: _id(), title: title.length > 72 ? title.substring(0, 72) : title, messages: [...bucket.messages]));
+    final messages = bucket.messagesFor(lane);
+    if (!messages.any((message) => message.role == 'user')) return;
+    final title = messages.firstWhere((message) => message.role == 'user').text;
+    bucket.saved.insert(
+      0,
+      SavedChat(
+        id: _id(),
+        title: title.length > 72 ? title.substring(0, 72) : title,
+        kind: lane,
+        messages: [...messages],
+      ),
+    );
+    if (bucket.saved.length > 20) bucket.saved.removeRange(20, bucket.saved.length);
     notifyListeners();
     _save();
   }
@@ -147,10 +179,28 @@ class CompanionStore extends ChangeNotifier {
     _save();
   }
 
+  void clearLane(Lane lane) {
+    final bucket = buckets[activeId]!;
+    final name = active.firstName;
+    if (lane == Lane.voice) {
+      bucket.voiceMessages = [_voiceWelcome(name)];
+      bucket.voiceTopic = null;
+    } else {
+      bucket.chatMessages = [_chatWelcome(name)];
+      bucket.chatTopic = null;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  /// Clears this person's Chat and Voice. Saved chats stay.
   void clearChat() {
     final bucket = buckets[activeId]!;
-    bucket.messages = [_welcome(active.firstName)];
-    bucket.topic = null;
+    final name = active.firstName;
+    bucket.chatMessages = [_chatWelcome(name)];
+    bucket.voiceMessages = [_voiceWelcome(name)];
+    bucket.chatTopic = null;
+    bucket.voiceTopic = null;
     notifyListeners();
     _save();
   }
@@ -200,9 +250,14 @@ class CompanionStore extends ChangeNotifier {
     }));
   }
 
-  static ChatMessage _welcome(String name) {
+  static ChatMessage _chatWelcome(String name) {
     final text = 'Hello, $name. Ask in your own words. I answer from the sample Medicare files, and I will not guess a price, a premium, or a doctor who is not in those files.';
-    return ChatMessage(id: 'welcome-$name', role: 'assistant', text: text, spoken: text, source: 'Companion');
+    return ChatMessage(id: 'welcome-chat-$name', role: 'assistant', text: text, source: 'Companion');
+  }
+
+  static ChatMessage _voiceWelcome(String name) {
+    final text = 'Hello, $name. This is a separate voice conversation. Tap and ask. Eve speaks only the answer already chosen from the files.';
+    return ChatMessage(id: 'welcome-voice-$name', role: 'assistant', text: text, spoken: text, source: 'Companion');
   }
 
   static String _id() => DateTime.now().microsecondsSinceEpoch.toString();
@@ -211,6 +266,7 @@ class CompanionStore extends ChangeNotifier {
 Map<String, dynamic> _savedToJson(SavedChat chat) => {
       'id': chat.id,
       'title': chat.title,
+      'kind': chat.kind == Lane.voice ? 'voice' : 'chat',
       'messages': chat.messages.map(_messageToJson).toList(),
     };
 
@@ -219,6 +275,7 @@ SavedChat _savedFromJson(Map<String, dynamic> json) {
   return SavedChat(
     id: json['id'] as String? ?? '',
     title: json['title'] as String? ?? 'Saved chat',
+    kind: json['kind'] == 'voice' ? Lane.voice : Lane.chat,
     messages: [
       if (messages is List)
         for (final item in messages)
