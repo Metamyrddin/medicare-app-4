@@ -143,12 +143,59 @@ String _plainWeb(String text) => text
 /// Eve never reads a web address.
 String _unlinked(String text) => text.replaceAll(RegExp(r'\(?https?://\S+\)?'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
+/// A bare "Yes." (or "Sure.") at the start of a local reply reads oddly after the file sentence.
+String dropLeadingYes(String text) {
+  final trimmed = text.trimLeft();
+  final cut = trimmed.replaceFirst(RegExp(r'^(?:yes|yeah|yep|sure|absolutely|certainly)\s*[.,!:;-]+\s*', caseSensitive: false), '');
+  if (cut.trim().isEmpty) return text.trim();
+  return cut == trimmed ? trimmed.trimRight() : '${cut[0].toUpperCase()}${cut.substring(1)}'.trimRight();
+}
+
+final _phone = RegExp(r'(?:[,;]?\s*\b(?:phone|tel|telephone|call|fax)\b:?\s*)?(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b', caseSensitive: false);
+final _url = RegExp(r'\(?\b(?:https?://|www\.)\S+\)?', caseSensitive: false);
+final _street = RegExp(
+    r"(?:,?\s*\bat\b)?\s*\b\d{1,6}(?:\s+[NSEW]\.?)?(?:\s+[A-Z0-9][A-Za-z0-9'.-]*){0,4}?\s+(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Way|Ln|Lane|Pkwy|Parkway|Ct|Court|Pl|Place|Hwy|Highway|Cir|Circle|Ter|Terrace)\b(?:,?\s*(?:Suite|Ste|Unit|#)\s*[\w-]+)?");
+
+/// What Eve may say from a local reply: no phone numbers, street addresses, or web addresses.
+/// They stay in the displayed text and the cards; speech says they are on screen.
+/// [shown] is the displayed text; when it has phones or addresses the service already left out
+/// of [spoken], Eve still says they are on screen.
+String speakableLocal(String spoken, {int limit = 260, String shown = ''}) {
+  var out = dropLeadingYes(spoken);
+  final hadPhone = _phone.hasMatch(out) || _phone.hasMatch(shown);
+  final hadStreet = _street.hasMatch(out) || _street.hasMatch(shown);
+  final hadUrl = _url.hasMatch(out) || _url.hasMatch(shown);
+  out = out.replaceAll(_url, '').replaceAll(_street, '').replaceAll(_phone, '');
+  out = out
+      .replaceAll(RegExp(r'\s*\(\s*\)'), '')
+      .replaceAllMapped(RegExp(r'\s+([,;:.])'), (m) => m.group(1)!)
+      .replaceAllMapped(RegExp(r'([,;:])(?:\s*[,;:])+'), (m) => m.group(1)!)
+      .replaceAllMapped(RegExp(r'[,;:]\s*([.!?])'), (m) => m.group(1)!)
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  // "For example: A; B." reads better as "For example, A and B."
+  out = out.replaceAllMapped(RegExp(r'For example:\s*([^;.]+);\s*([^;.]+)\.'), (m) => 'For example, ${m.group(1)!.trim()} and ${m.group(2)!.trim()}.');
+  out = out.replaceAll(RegExp(r'For example:\s*'), 'For example, ');
+  out = _clip(out, limit);
+  if (hadPhone || hadStreet || hadUrl) {
+    final what = hadPhone && hadStreet
+        ? 'Their phone numbers and addresses are on screen.'
+        : hadPhone
+            ? 'Their phone numbers are on screen.'
+            : hadStreet
+                ? 'Their addresses are on screen.'
+                : 'The link is on screen.';
+    out = out.isEmpty ? what : '$out $what';
+  }
+  return out;
+}
+
 /// Keeps the sample-file sentence and adds one labeled local sentence plus the row cards.
 Answer attachLocal(Answer local, LocalNote note) {
   final source = note.source.trim().isEmpty ? 'Local Medicare files' : note.source.trim();
   final detail = note.detail.trim();
-  final summary = _clip(note.text.trim(), 900);
-  final spoken = _clip(note.spoken.trim().isEmpty ? summary : note.spoken.trim(), 260);
+  final summary = _clip(dropLeadingYes(note.text.trim()), 900);
+  final spoken = speakableLocal(note.spoken.trim().isEmpty ? summary : note.spoken.trim(), shown: summary);
   final label = detail.isEmpty ? source : '$source, $detail';
   return Answer(
     text: '${local.text}\n\nFrom the ${label[0].toLowerCase()}${label.substring(1)}: $summary',

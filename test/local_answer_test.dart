@@ -234,6 +234,55 @@ void main() {
     expect(hit.text, isNot(contains('Okada')));
   });
 
+  test('a local clinician reply drops a stray "Yes." and Eve never reads phones or addresses', () {
+    final file = answerQuestion('Find a cardiologist in Boise, ID', margaret(), catalog.facts);
+    const raw = "Yes. Medicare's data lists 31 cardiovascular disease clinicians in Boise, ID who accept Medicare assignment. "
+        'For example: Jennifer Anderson at 300 E Jefferson St, phone (208) 322-1680; Troy Badger at 190 E Bannock St, phone (208) 381-9384.';
+    final answer = attachLocal(file, const LocalNote(text: raw, spoken: raw, detail: 'CMS Doctors & Clinicians data'));
+    expect(answer.text, contains("From the local Medicare files, CMS Doctors & Clinicians data: Medicare's data lists 31"));
+    expect(answer.text, isNot(contains('Yes.')));
+    expect(answer.text, contains('(208) 322-1680'));
+    expect(answer.text, contains('300 E Jefferson St'));
+    expect(answer.spoken, startsWith(file.spoken));
+    expect(answer.spoken, isNot(contains('Yes.')));
+    expect(answer.spoken, isNot(matches(RegExp(r'\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}'))));
+    expect(answer.spoken, isNot(contains('Jefferson St')));
+    expect(answer.spoken, isNot(contains('Bannock')));
+    expect(answer.spoken, contains("Medicare's data lists 31 cardiovascular disease clinicians in Boise, ID"));
+    expect(answer.spoken, contains('For example, Jennifer Anderson and Troy Badger.'));
+    expect(answer.spoken, endsWith('Their phone numbers and addresses are on screen.'));
+  });
+
+  test('the spoken guard strips phones, streets, and links but leaves ordinary words and numbers', () {
+    expect(speakableLocal('Call 1-800-633-4227 or visit https://www.medicare.gov/care-compare for more.'), isNot(contains('633')));
+    expect(speakableLocal('Visit https://www.medicare.gov/care-compare for more.'), 'Visit for more. The link is on screen.');
+    final street = speakableLocal('The office is at 610 W Hays St, Boise, ID.');
+    expect(street, isNot(contains('Hays')));
+    expect(street, isNot(contains('610')));
+    expect(street, endsWith('Their addresses are on screen.'));
+    expect(speakableLocal('In Boise, ID, the top Medicare rating is 5 out of 5 stars: Boise Va Medical Center; St Luke\'s Regional Medical Center.'),
+        "In Boise, ID, the top Medicare rating is 5 out of 5 stars: Boise Va Medical Center; St Luke's Regional Medical Center.");
+    expect(speakableLocal('Plans in ZIP 83702 have up to 4.5 stars.'), 'Plans in ZIP 83702 have up to 4.5 stars.');
+    expect(dropLeadingYes('Yes. Part B covers it.'), 'Part B covers it.');
+    expect(dropLeadingYes('Yes, Part B covers it.'), 'Part B covers it.');
+    expect(dropLeadingYes('Yesterday Part B changed.'), 'Yesterday Part B changed.');
+    expect(dropLeadingYes('No. Part A does not cover it.'), 'No. Part A does not cover it.');
+    expect(dropLeadingYes('Yes.'), 'Yes.');
+  });
+
+  test('when the service already left phones out of its spoken line, Eve still says they are on screen', () {
+    final file = answerQuestion('Find a cardiologist in Boise, ID', margaret(), catalog.facts);
+    const text = "Medicare's data lists 31 cardiovascular disease clinicians in Boise, ID. For example: Jennifer Anderson at 300 E Jefferson St, phone (208) 322-1680; Troy Badger at 190 E Bannock St, phone (208) 381-9384.";
+    const spoken = "Medicare's data lists 31 cardiovascular disease clinicians in Boise, ID. For example: Jennifer Anderson at 300 E Jefferson St; Troy Badger at 190 E Bannock St.";
+    final answer = attachLocal(file, const LocalNote(text: text, spoken: spoken, detail: 'CMS Doctors & Clinicians data'));
+    expect(answer.text, contains('(208) 381-9384'));
+    expect(answer.spoken, isNot(contains('Jefferson')));
+    expect(answer.spoken, contains('For example, Jennifer Anderson and Troy Badger.'));
+    expect(answer.spoken, endsWith('Their phone numbers and addresses are on screen.'));
+    final plain = attachLocal(file, const LocalNote(text: 'Medicare data lists 42 neurology clinicians in Boise, ID.', spoken: 'Medicare data lists 42 neurology clinicians in Boise.'));
+    expect(plain.spoken, endsWith('Medicare data lists 42 neurology clinicians in Boise.'));
+  });
+
   test('a web lookup that finds nothing or fails says so and shows no source', () async {
     Future<GapNote?> nothing(String q) async => null;
     Future<GapNote?> broken(String q) async => throw const SocketExceptionLike();
