@@ -155,10 +155,10 @@ class CompanionStore extends ChangeNotifier {
     return null;
   }
 
-  void saveChat(Lane lane) {
+  bool saveChat(Lane lane) {
     final bucket = buckets[activeId]!;
     final messages = bucket.messagesFor(lane);
-    if (!messages.any((message) => message.role == 'user')) return;
+    if (!messages.any((message) => message.role == 'user')) return false;
     final title = messages.firstWhere((message) => message.role == 'user').text;
     bucket.saved.insert(
       0,
@@ -172,6 +172,7 @@ class CompanionStore extends ChangeNotifier {
     if (bucket.saved.length > 20) bucket.saved.removeRange(20, bucket.saved.length);
     notifyListeners();
     _save();
+    return true;
   }
 
   void removeSaved(String id) {
@@ -236,19 +237,21 @@ class CompanionStore extends ChangeNotifier {
   }
 
   Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('medicare-companion', jsonEncode({
-      'activeId': activeId,
-      'rate': speechRate,
-      'buckets': {
-        for (final entry in buckets.entries)
-          entry.key: {
-            'conditions': entry.value.conditions,
-            'prescriptions': entry.value.prescriptions,
-            'saved': entry.value.saved.map(_savedToJson).toList(),
-          },
-      },
-    }));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('medicare-companion', jsonEncode({
+        'activeId': activeId,
+        'rate': speechRate,
+        'buckets': {
+          for (final entry in buckets.entries)
+            entry.key: {
+              'conditions': entry.value.conditions,
+              'prescriptions': entry.value.prescriptions,
+              'saved': entry.value.saved.map(_savedToJson).toList(),
+            },
+        },
+      }));
+    } catch (_) {}
   }
 
   static ChatMessage _chatWelcome(String name) {

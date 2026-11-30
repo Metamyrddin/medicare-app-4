@@ -146,6 +146,22 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
+  void _saveLane(Lane lane) {
+    final saved = widget.store.saveChat(lane);
+    _toast(saved ? 'Saved. Open the Saved tab to see it.' : 'Ask a question first, then tap Save.');
+  }
+
+  void _newLane(Lane lane) {
+    widget.store.clearLane(lane);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _toast('New chat. Anything you already saved stays on the Saved tab.');
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _send(String text) async {
     if (widget.store.busy) return;
     final turn = widget.store.beginTurn();
@@ -189,8 +205,8 @@ class _ChatPageState extends State<ChatPage> {
     return Column(
       children: [
         _Header(store: widget.store, trailing: [
-          TextButton(onPressed: () => widget.store.saveChat(Lane.chat), child: const Text('Save')),
-          TextButton(onPressed: () => widget.store.clearLane(Lane.chat), child: const Text('New')),
+          TextButton(onPressed: widget.store.busy ? null : () => _saveLane(Lane.chat), child: const Text('Save')),
+          TextButton(onPressed: widget.store.busy ? null : () => _newLane(Lane.chat), child: const Text('New')),
         ]),
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -250,6 +266,21 @@ class _VoicePageState extends State<VoicePage> {
     _token += 1;
     _typed.dispose();
     super.dispose();
+  }
+
+  void _saveVoice() {
+    final saved = widget.store.saveChat(Lane.voice);
+    _toast(saved ? 'Saved. Open the Saved tab to see it.' : 'Ask a question first, then tap Save.');
+  }
+
+  void _newVoice() {
+    widget.store.clearLane(Lane.voice);
+    _toast('New voice chat. Anything you already saved stays on the Saved tab.');
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _ask(String text) async {
@@ -365,8 +396,8 @@ class _VoicePageState extends State<VoicePage> {
     return Column(
       children: [
         _Header(store: widget.store, trailing: [
-          TextButton(onPressed: () => widget.store.saveChat(Lane.voice), child: const Text('Save')),
-          TextButton(onPressed: () => widget.store.clearLane(Lane.voice), child: const Text('New')),
+          TextButton(onPressed: widget.store.busy ? null : () => _saveVoice(), child: const Text('Save')),
+          TextButton(onPressed: widget.store.busy ? null : () => _newVoice(), child: const Text('New')),
         ]),
         Expanded(
           child: ListView(
@@ -600,8 +631,15 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
       child: Row(
         children: [
-          const Expanded(child: Text('Medicare Companion', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-          Text(store.active.firstName, style: const TextStyle(fontSize: 18)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Medicare Companion', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                Text(store.active.firstName, style: const TextStyle(fontSize: 16)),
+              ],
+            ),
+          ),
           ...trailing,
         ],
       ),
