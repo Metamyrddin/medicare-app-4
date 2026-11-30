@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../answer/engine.dart';
+import '../answer/agent.dart';
 import '../answer/models.dart';
 
 enum Lane { chat, voice }
@@ -66,6 +66,7 @@ class CompanionStore extends ChangeNotifier {
   String activeId = 'p001';
   double speechRate = 1;
   int? _turn;
+  GapLookup? gapLookup;
 
   bool get busy => _turn != null;
 
@@ -117,12 +118,12 @@ class CompanionStore extends ChangeNotifier {
     _save();
   }
 
-  Answer? ask(String profileId, String question, Lane lane) {
+  Future<Answer?> ask(String profileId, String question, Lane lane) async {
     final trimmed = question.trim();
     if (trimmed.isEmpty) return null;
     final bucket = buckets[profileId]!;
     final topic = lane == Lane.voice ? bucket.voiceTopic : bucket.chatTopic;
-    final answer = answerQuestion(trimmed, live(profileId), catalog.facts, topic);
+    final answer = await answerWithLookup(trimmed, live(profileId), catalog.facts, last: topic, lookup: gapLookup);
     if (answer.repeatLast) return answer;
     if (lane == Lane.voice) {
       bucket.voiceTopic = answer.topic;

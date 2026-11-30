@@ -4,7 +4,9 @@ Android-first Flutter demo. Plain-language Medicare answers for adults 65+. Chat
 
 ## What must stay true
 
-Facts come only from the local files: `assets/data/faq.json`, the sample formulary, NADAC prices, plans, and Medicare Care Compare clinicians. A price, tier, premium, deductible, copay, clinician, clinic, or address that is not in those files is not shown. Say the file does not have it. Do not guess.
+The sample files answer first. A price, tier, premium, deductible, copay, clinician, clinic, or address that is not in those files is not looked up and is not invented. Say the file does not have it.
+
+If the files have no fact, and the question is not a price, a premium, a deductible, a copay, or a person, the app may add one short web sentence after the file sentence. That sentence is labeled with its public source. It must not replace the file sentence, and it must not add a card. Crisis still comes first and is not sent to the web. No key means no web sentence.
 
 The model decides what the person means. It may call the tools in `FactTools`. It must not invent the fact, and it must not replace a locked file answer with its own essay.
 

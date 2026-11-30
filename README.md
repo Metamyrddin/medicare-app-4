@@ -36,6 +36,8 @@ flutter test --concurrency=1
 flutter analyze --no-fatal-infos
 ```
 
+`test/engine_test.dart` and `test/golden_test.dart` lock the file answers. `test/agent_test.dart` checks the web gate: a file hit, a crisis, a missing price, and a missing doctor name never call the web. A question the files do not cover keeps the file sentence and may add one labeled web sentence when an API key is set.
+
 ## What you can ask
 
 Five tabs: **Chat**, **Voice**, **Saved**, **Profile**, **Settings**.

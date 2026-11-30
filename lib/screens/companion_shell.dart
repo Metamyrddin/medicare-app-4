@@ -7,6 +7,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../answer/models.dart';
 import '../services/api_key.dart';
 import '../services/speaker.dart';
+import '../services/web_lookup.dart';
 import '../state/store.dart';
 
 /// speech.listen finishes when listening starts, not when the person stops.
@@ -64,6 +65,7 @@ class _CompanionShellState extends State<CompanionShell> with WidgetsBindingObse
     store.addListener(_onStore);
     ApiKey.read().then((key) {
       if (!mounted) return;
+      store.gapLookup = key == null ? null : (question) => lookupPublicGap(question, key);
       setState(() {
         _apiKey = key;
         _keyReady = key != null;
@@ -144,16 +146,19 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
-  void _send(String text) {
+  Future<void> _send(String text) async {
     if (widget.store.busy) return;
     final turn = widget.store.beginTurn();
     if (turn == null) return;
-    widget.store.ask(widget.store.activeId, text, Lane.chat);
-    widget.store.endTurn(turn);
-    _controller.clear();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
-    });
+    try {
+      await widget.store.ask(widget.store.activeId, text, Lane.chat);
+      _controller.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
+    } finally {
+      widget.store.endTurn(turn);
+    }
   }
 
   Future<void> _dictate() async {
@@ -214,7 +219,7 @@ class _ChatPageState extends State<ChatPage> {
             children: [
               Expanded(child: TextField(controller: _controller, minLines: 1, maxLines: 3, decoration: const InputDecoration(hintText: 'Ask about Medicare, a medicine, or a doctor', border: OutlineInputBorder()))),
               IconButton(tooltip: 'Dictate into the box. This does not send.', onPressed: _dictate, icon: Icon(_listening ? Icons.stop : Icons.mic_none)),
-              IconButton(tooltip: 'Send', onPressed: () => _send(_controller.text), icon: const Icon(Icons.send)),
+              IconButton(tooltip: 'Send', onPressed: widget.store.busy ? null : () => _send(_controller.text), icon: const Icon(Icons.send)),
             ],
           ),
         ),
@@ -257,7 +262,7 @@ class _VoicePageState extends State<VoicePage> {
       _note = 'Checking the sample files.';
     });
     try {
-      final answer = widget.store.ask(widget.store.activeId, text, Lane.voice);
+      final answer = await widget.store.ask(widget.store.activeId, text, Lane.voice);
       if (!mounted || token != _token || answer == null) {
         if (mounted) setState(() => _phase = 'idle');
         return;
@@ -279,7 +284,7 @@ class _VoicePageState extends State<VoicePage> {
       }
       setState(() {
         _phase = 'speaking';
-        _note = 'Eve is speaking the file answer.';
+        _note = answer.sourceLabel.contains('web') ? 'Eve is speaking. The web sentence is labeled.' : 'Eve is speaking the file answer.';
       });
       final status = await widget.speaker.speakChosen(spoken, key: widget.apiKey, rate: widget.store.speechRate);
       if (mounted && token == _token) {
