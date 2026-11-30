@@ -168,6 +168,48 @@ void main() {
     expect(answer.cards, isEmpty);
   });
 
+  test('a sample-list drug with no sample price keeps its sample answer and adds a sourced web price', () async {
+    final local = FakeLocal(const LocalNote(text: 'not this', spoken: 'not this'));
+    final asked = <String>[];
+    final web = FakeWeb(const GapNote(text: 'GoodRx lists Ozempic at about \$1,000 for one pen without insurance.', source: 'goodrx.com', url: 'https://www.goodrx.com/ozempic'));
+    final file = answerQuestion('How much is Ozempic?', margaret(), catalog.facts);
+    expect(file.topic.kind, 'drug');
+    expect(file.text, contains(noSamplePriceLine));
+    final answer = await answerWithLookup('How much is Ozempic?', margaret(), catalog.facts, lookup: (q) { asked.add(q); return web.call(q); }, localFiles: local.call);
+    expect(local.calls, 0);
+    expect(web.calls, 1);
+    expect(answer.text, startsWith(file.text));
+    expect(answer.text, contains(priceLookedUpLine));
+    expect(answer.text, contains('From the web (goodrx.com): GoodRx lists Ozempic'));
+    expect(answer.text, contains('Source: goodrx.com, https://www.goodrx.com/ozempic'));
+    expect(answer.spoken, startsWith(file.spoken));
+    expect(answer.spoken, contains('From the web, goodrx.com.'));
+    expect(answer.spoken, isNot(contains('http')));
+    expect(answer.cards.length, file.cards.length);
+    expect(answer.sourceLabel, '${file.sourceLabel}, then the web');
+    expect(answer.topic.kind, 'drug');
+  });
+
+  test('a sample drug price lookup that fails or has no key stays honest', () async {
+    Future<GapNote?> nothing(String q) async => null;
+    final failed = await answerWithLookup('How much is Ozempic?', margaret(), catalog.facts, lookup: nothing);
+    expect(failed.text, contains(noWebResultLine));
+    expect(failed.text, isNot(contains('From the web')));
+    final noKey = await answerWithLookup('How much is Ozempic?', margaret(), catalog.facts);
+    expect(noKey.text, contains(noWebLookupLine));
+    expect(noKey.text, isNot(contains('I looked')));
+  });
+
+  test('a sample price, a tier question, and a crisis with a drug never call the web', () async {
+    for (final question in ['How much is metformin?', 'What tier is Ozempic?', 'I am having a stroke. How much is Ozempic?']) {
+      final web = FakeWeb(const GapNote(text: 'not this', source: 'example.com', url: 'https://example.com'));
+      final file = answerQuestion(question, margaret(), catalog.facts);
+      final answer = await answerWithLookup(question, margaret(), catalog.facts, lookup: web.call, localFiles: FakeLocal().call);
+      expect(web.calls, 0, reason: question);
+      expect(answer.text, file.text, reason: question);
+    }
+  });
+
   test('a web lookup that finds nothing or fails says so and shows no source', () async {
     Future<GapNote?> nothing(String q) async => null;
     Future<GapNote?> broken(String q) async => throw const SocketExceptionLike();

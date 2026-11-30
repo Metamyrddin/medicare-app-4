@@ -67,23 +67,38 @@ bool shouldLookUp(String raw, Answer local) {
   return true;
 }
 
+/// The engine's line when a sample-list drug has a tier but no sample price.
+const noSamplePriceLine = 'I do not have a sample price for it, only the tier.';
+
+/// Owner change 2026-11-30 (2): a drug on the sample list with no sample price keeps its
+/// sample answer (tier, card) and may add a sourced web price after it. Only when the
+/// question asks about price; the sample facts stay authoritative.
+bool samplePriceMissing(String raw, Answer local) =>
+    local.crisis == null &&
+    !local.repeatLast &&
+    local.topic.kind == 'drug' &&
+    local.text.contains(noSamplePriceLine) &&
+    !privateAccount(raw) &&
+    RegExp(r"\b(how much|price|prices|priced|cost|costs|costing|pay|retail|cash price|list price)\b").hasMatch(norm(raw));
+
 /// Said before the web sentence. The lookup already happened when this is shown.
 const lookedUpLine = 'My Medicare files do not have that, so I looked it up on the public web.';
+const priceLookedUpLine = 'My Medicare files do not have a price for that, so I looked it up on the public web.';
 const noWebResultLine = 'I looked on the public web too, but I could not find a reliable answer. For a reliable answer, check Medicare.gov or call 1-800-MEDICARE.';
 const privateAccountLine = 'I cannot look up your own Medicare account, bills, or claims, and I will not search the web for them. Log in at Medicare.gov or call 1-800-MEDICARE.';
 const noWebLookupLine = 'I could not look this up on the web right now. For a reliable answer, check Medicare.gov or call 1-800-MEDICARE.';
 
-Answer attachGap(Answer local, GapNote note) {
+Answer attachGap(Answer local, GapNote note, {String lead = lookedUpLine}) {
   final summary = _clip(_plainWeb(note.text), 420);
   final source = note.source.trim().isEmpty ? 'a public web page' : note.source.trim();
   final url = note.url.trim();
   final extra = 'From the web ($source): $summary${url.isEmpty ? '' : '\nSource: $source, $url'}';
   final spokenExtra = 'I looked it up on the public web. From the web, $source. ${_clip(_unlinked(summary), 220)}';
   return Answer(
-    text: '${local.text}\n\n$lookedUpLine\n\n$extra',
+    text: '${local.text}\n\n$lead\n\n$extra',
     spoken: '${local.spoken} $spokenExtra',
     cards: local.cards,
-    sourceLabel: 'Sample files, then the web',
+    sourceLabel: '${local.sourceLabel}, then the web',
     confident: false,
     topic: local.topic,
     crisis: local.crisis,
@@ -166,12 +181,15 @@ Future<Answer> answerWithLookup(
       // Service or Ollama down, or too slow: keep the file sentence and move on.
     }
   }
-  if (!shouldLookUp(raw, local)) return local;
+  final priceOnly = samplePriceMissing(raw, local);
+  if (!priceOnly && !shouldLookUp(raw, local)) return local;
   if (lookup == null) return attachNoWeb(local, tried: false);
   try {
-    final note = await lookup(raw).timeout(webTimeout);
+    final drug = local.topic.drugName;
+    final query = priceOnly && drug != null && !norm(raw).contains(norm(drug)) ? '$raw (the medicine is $drug)' : raw;
+    final note = await lookup(query).timeout(webTimeout);
     if (note == null || note.text.trim().isEmpty) return attachNoWeb(local, tried: true);
-    return attachGap(local, note);
+    return attachGap(local, note, lead: priceOnly ? priceLookedUpLine : lookedUpLine);
   } catch (_) {
     return attachNoWeb(local, tried: true);
   }
