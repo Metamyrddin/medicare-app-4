@@ -67,6 +67,7 @@ class CompanionStore extends ChangeNotifier {
   double speechRate = 1;
   int? _turn;
   GapLookup? gapLookup;
+  LocalLookup? localLookup;
 
   bool get busy => _turn != null;
 
@@ -123,7 +124,16 @@ class CompanionStore extends ChangeNotifier {
     if (trimmed.isEmpty) return null;
     final bucket = buckets[profileId]!;
     final topic = lane == Lane.voice ? bucket.voiceTopic : bucket.chatTopic;
-    final answer = await answerWithLookup(trimmed, live(profileId), catalog.facts, last: topic, lookup: gapLookup);
+    final answer = await answerWithLookup(
+      trimmed,
+      live(profileId),
+      catalog.facts,
+      last: topic,
+      lookup: gapLookup,
+      localFiles: localLookup,
+      history: _history(bucket.messagesFor(lane)),
+      lane: lane == Lane.voice ? 'voice' : 'chat',
+    );
     if (answer.repeatLast) return answer;
     if (lane == Lane.voice) {
       bucket.voiceTopic = answer.topic;
@@ -262,6 +272,15 @@ class CompanionStore extends ChangeNotifier {
   static ChatMessage _voiceWelcome(String name) {
     final text = 'Hello, $name. This is a separate voice conversation. Tap and ask. Eve speaks only the answer already chosen from the files.';
     return ChatMessage(id: 'welcome-voice-$name', role: 'assistant', text: text, spoken: text, source: 'Companion');
+  }
+
+  /// Short earlier turns from this lane only, for local follow-ups. Welcome lines are not sent.
+  static List<LocalTurn> _history(List<ChatMessage> messages) {
+    final turns = [
+      for (final message in messages)
+        if (!message.id.startsWith('welcome-') && message.text.trim().isNotEmpty) LocalTurn(role: message.role, text: message.text),
+    ];
+    return turns.length > 6 ? turns.sublist(turns.length - 6) : turns;
   }
 
   static String _id() => DateTime.now().microsecondsSinceEpoch.toString();

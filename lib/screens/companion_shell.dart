@@ -6,6 +6,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../answer/models.dart';
 import '../services/api_key.dart';
+import '../services/local_service.dart';
 import '../services/speaker.dart';
 import '../services/web_lookup.dart';
 import '../state/store.dart';
@@ -63,6 +64,8 @@ class _CompanionShellState extends State<CompanionShell> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     store.addListener(_onStore);
+    // Windows demo: local Medicare files + medicare-qwen1.5b-lora-v4 on 127.0.0.1, asked only after a sample-file miss.
+    store.localLookup = LocalServiceClient().lookup;
     ApiKey.read().then((key) {
       if (!mounted) return;
       store.gapLookup = key == null ? null : (question) => lookupPublicGap(question, key);

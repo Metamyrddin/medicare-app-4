@@ -6,6 +6,8 @@ Android-first Flutter demo. Plain-language Medicare answers for adults 65+. Chat
 
 The sample files answer first. A price, tier, premium, deductible, copay, clinician, clinic, or address that is not in those files is not looked up and is not invented. Say the file does not have it.
 
+Windows demo only: when the sample files have no fact (`topic.kind` is `none`, no crisis), `answerWithLookup` asks the local Medicare files service on `127.0.0.1:8765` (`lib/services/local_service.dart`) before the web gate. It runs on the same PC as Ollama (`medicare-qwen1.5b-lora-v4`, `repeat_penalty 1.05`, `num_ctx 12288`). Prices, premiums, deductibles, copays, and doctor names may be answered there, from retrieved CMS rows only, and never go to the web. The file sentence stays, then one sentence labeled `From the local Medicare files`. Cards come from the service's rows, never from model prose. If the service is down or slow, keep the file sentence and move on. Do not call it for a file hit or a crisis. Do not loosen `shouldLookUp`.
+
 If the files have no fact, and the question is not a price, a premium, a deductible, a copay, or a person, the app may add one short web sentence after the file sentence. That sentence is labeled with its public source. It must not replace the file sentence, and it must not add a card. Crisis still comes first and is not sent to the web. No key means no web sentence.
 
 The model decides what the person means. It may call the tools in `FactTools`. It must not invent the fact, and it must not replace a locked file answer with its own essay.
