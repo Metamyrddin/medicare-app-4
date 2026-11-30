@@ -58,15 +58,57 @@ String _title(String words) => words.split(' ').where((w) => w.isNotEmpty).map((
 
 /// Reads the place after "in", "near", or "around" when it is not one of the five sample cities.
 /// Null when no place is named. Sample cities themselves are matched by [_place] first.
+const _sampleState = {'seattle': 'wa', 'denver': 'co', 'miami': 'fl', 'dallas': 'tx', 'phoenix': 'az'};
+const _stateCodeOf = {'washington': 'wa', 'colorado': 'co', 'florida': 'fl', 'texas': 'tx', 'arizona': 'az'};
+const _placeAlias = {
+  'nyc': 'New York City', 'la': 'Los Angeles', 'sf': 'San Francisco', 'philly': 'Philadelphia', 'dc': 'Washington, DC', 'vegas': 'Las Vegas',
+  'slc': 'Salt Lake City', 'nola': 'New Orleans', 'atl': 'Atlanta', 'chi town': 'Chicago', 'saint louis': 'St Louis',
+};
+
+/// Optimal string alignment distance, for one-letter typos and swaps ("Pheonix", "Seatle").
+int _typoDistance(String a, String b) {
+  final d = List.generate(a.length + 1, (i) => List<int>.filled(b.length + 1, 0));
+  for (var i = 0; i <= a.length; i++) {
+    d[i][0] = i;
+  }
+  for (var j = 0; j <= b.length; j++) {
+    d[0][j] = j;
+  }
+  for (var i = 1; i <= a.length; i++) {
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      var best = [d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost].reduce((x, y) => x < y ? x : y);
+      if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] && d[i - 2][j - 2] + 1 < best) best = d[i - 2][j - 2] + 1;
+      d[i][j] = best;
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/// A sample city for [city], allowing one typo, when [state] (if any) is that city's state.
+String? _sampleCityFor(String city, String? state) {
+  final code = state == null ? null : (_stateCodeOf[state] ?? state);
+  for (final entry in _sampleState.entries) {
+    final close = city == entry.key || (city.length >= 5 && _typoDistance(city, entry.key) <= 1);
+    if (close && (code == null || code == entry.value)) return entry.key;
+  }
+  return null;
+}
+
 _NamedPlace? _namedPlace(String q) {
   final matches = RegExp(r"\b(?:in|near|around) ([a-z0-9' ]+)").allMatches(q).toList();
   for (final match in matches.reversed) {
-    var phrase = match.group(1)!.split(RegExp(r"\b(?:who|that|which|with|for|and|accepting|accept|taking|takes|take|please|today|now|area|region|county|city|or|to)\b")).first.trim();
+    var phrase = match.group(1)!.replaceAll(RegExp(r'\bd c\b'), 'dc').split(RegExp(r"\b(?:who|that|which|with|for|and|accepting|accept|taking|takes|take|please|today|now|area|region|county|city|or|to)\b")).first.trim();
     if (phrase.startsWith('the ')) phrase = phrase.substring(4).trim();
     final words = phrase.split(' ').where((w) => w.isNotEmpty).toList();
+    // "Washington state" is the state; "Washington DC" is the city.
+    if (words.length >= 2 && words.last == 'state' && _stateNames.contains(words.sublist(0, words.length - 1).join(' '))) words.removeLast();
     if (words.isEmpty || words.length > 5 || _notPlaceWords.contains(words.first)) continue;
     final zip = RegExp(r'^\d{5}$');
-    if (words.length == 1 && zip.hasMatch(words.first)) return _NamedPlace(other: 'ZIP ${words.first}');
+    if (words.length == 1 && zip.hasMatch(words.first)) {
+      final sampleZip = _place(words.first);
+      return sampleZip != null ? _NamedPlace(cluster: sampleZip) : _NamedPlace(other: 'ZIP ${words.first}');
+    }
     if (words.any((w) => RegExp(r'\d').hasMatch(w))) continue;
     String? state;
     var city = words;
@@ -85,6 +127,10 @@ _NamedPlace? _namedPlace(String q) {
       return _NamedPlace(other: _title(state!));
     }
     if (city.length > 3) continue;
+    final sample = _sampleCityFor(city.join(' '), state);
+    if (sample != null) return _NamedPlace(cluster: sample);
+    final alias = _placeAlias[city.join(' ')];
+    if (alias != null && state == null) return _NamedPlace(other: alias);
     if (state == null) {
       // No state named: only a short phrase that ends the question counts as a place, so
       // "a cardiologist who treats heart failure" is not read as a city.
@@ -114,13 +160,13 @@ final _specialties = [
   _Specialty(['orthopedic surgery'], 'surgeon', RegExp(r'\b(surgeon|surgeons|surgery|orthoped)')),
   _Specialty(['cardiology'], 'cardiologist', RegExp(r'\b(cardiolog|heart doctor)')),
   _Specialty(['endocrinology'], 'endocrinologist', RegExp(r'\b(endocrin|diabetes doctor)')),
-  _Specialty(['internal medicine'], 'internist', RegExp(r'\b(internist|internal medicine)\b')),
-  _Specialty(['family medicine'], 'family doctor', RegExp(r'\b(family doctor|family medicine)\b')),
+  _Specialty(['internal medicine'], 'internist', RegExp(r'\b(internists?|internal medicine)\b')),
+  _Specialty(['family medicine'], 'family doctor', RegExp(r'\b(family doctors?|family medicine)\b')),
   _Specialty(['family medicine', 'internal medicine'], 'primary care doctor', RegExp(r'\bprimary care\b')),
-  _Specialty(['ophthalmology'], 'eye doctor', RegExp(r'\b(ophthalmolog|eye doctor|optometrist)\b')),
-  _Specialty(['dermatology'], 'dermatologist', RegExp(r'\b(dermatolog|skin doctor)\b')),
-  _Specialty(['psychiatry'], 'psychiatrist', RegExp(r'\bpsychiatrist\b')),
-  _Specialty(['oncology'], 'oncologist', RegExp(r'\b(oncolog|cancer doctor)\b')),
+  _Specialty(['ophthalmology'], 'eye doctor', RegExp(r'\b(ophthalmolog\w*|eye doctors?|optometrists?)\b')),
+  _Specialty(['dermatology'], 'dermatologist', RegExp(r'\b(dermatolog\w*|skin doctors?)\b')),
+  _Specialty(['psychiatry'], 'psychiatrist', RegExp(r'\bpsychiatrists?\b')),
+  _Specialty(['oncology'], 'oncologist', RegExp(r'\b(oncolog\w*|cancer doctors?)\b')),
 ];
 
 _Specialty? _specialtyHit(String q) {
@@ -336,7 +382,11 @@ Answer? _people(String q, ProfileFacts profile, Facts facts) {
     return null;
   }
   final sampleCity = _place(q);
-  final elsewhere = sampleCity == null ? _namedPlace(q) : null;
+  var elsewhere = _namedPlace(q);
+  // A sample city named anywhere wins over a loose phrase ("in Seattle near Pike Place"), but not
+  // over a conflicting state or ZIP ("Dallas, GA", "Miami, OK").
+  if (sampleCity != null && elsewhere?.other != null && !elsewhere!.other!.contains(',') && !elsewhere.other!.startsWith('ZIP ')) elsewhere = null;
+  if (sampleCity != null && elsewhere?.cluster != null && elsewhere!.cluster != sampleCity) elsewhere = _NamedPlace(cluster: sampleCity);
   if (elsewhere?.other != null) {
     // The user named a place with no sample clinicians. Never show a doctor from a different city.
     final where = elsewhere!.other!;
@@ -348,7 +398,7 @@ Answer? _people(String q, ProfileFacts profile, Facts facts) {
     // specialty marks a doctor lookup, which never goes to the public web.
     return Answer(text: text, spoken: spoken, cards: const [], sourceLabel: 'Sample clinician file', confident: true, topic: Topic(kind: 'none', specialty: specialty?.spoken ?? 'doctor'));
   }
-  final place = sampleCity ?? elsewhere?.cluster ?? profile.cluster;
+  final place = elsewhere?.cluster ?? sampleCity ?? profile.cluster;
   final city = cityNames[place] ?? place;
   final sameCity = place == profile.cluster;
   var pool = facts.clinicians.where((item) => item.cluster == place).toList();

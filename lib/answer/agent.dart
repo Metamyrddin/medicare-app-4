@@ -1,5 +1,8 @@
 import 'engine.dart';
+import 'guards.dart';
 import 'models.dart';
+
+export 'guards.dart';
 
 class GapNote {
   const GapNote({required this.text, required this.source, this.url = ''});
@@ -47,11 +50,6 @@ typedef LocalLookup = Future<LocalNote?> Function(LocalQuery query);
 /// A crisis, a repeat, or any file answer (topic.kind other than none) never goes there.
 bool shouldAskLocal(Answer local) => local.crisis == null && !local.repeatLast && local.topic.kind == 'none';
 
-/// A question about the person's own account. It is declined, never looked up.
-bool privateAccount(String raw) => RegExp(
-        r"\b(my medicare number|my medicare card number|my mbi|my bill|my bills|my claim|my claims|my account|my plan account|my statement|my eob|my balance|my payment history|my social security number|my ssn|my login|my password)\b")
-    .hasMatch(norm(raw));
-
 /// File answer first, then the local Medicare files, then the public web last.
 /// The web is asked only when the files have no fact. A crisis, a repeat, a private
 /// account question, and a person or doctor lookup never go to the web.
@@ -62,10 +60,9 @@ bool shouldLookUp(String raw, Answer local) {
   final kind = local.topic.kind;
   if (kind != 'none') return false;
   if (privateAccount(raw)) return false;
-  final q = norm(raw);
   // A doctor or person lookup, including a sample clinician miss (topic.specialty is set).
   if (local.topic.specialty != null) return false;
-  if (RegExp(r"\b(who is|who's|dr |doctor|doctors|physician|physicians|find a|near me|specialist|specialists|clinician|clinicians|provider|providers|dentist|dentists|surgeon|surgeons|internist|internists|psychiatrist|psychiatrists|\w+ologists?)\b").hasMatch(q)) return false;
+  if (personLookup(raw)) return false;
   return true;
 }
 
@@ -75,13 +72,7 @@ const noSamplePriceLine = 'I do not have a sample price for it, only the tier.';
 /// Owner change 2026-11-30 (2): a drug on the sample list with no sample price keeps its
 /// sample answer (tier, card) and may add a sourced web price after it. Only when the
 /// question asks about price; the sample facts stay authoritative.
-bool samplePriceMissing(String raw, Answer local) =>
-    local.crisis == null &&
-    !local.repeatLast &&
-    local.topic.kind == 'drug' &&
-    local.text.contains(noSamplePriceLine) &&
-    !privateAccount(raw) &&
-    RegExp(r"\b(how much|price|prices|priced|cost|costs|costing|pay|retail|cash price|list price)\b").hasMatch(norm(raw));
+bool samplePriceMissing(String raw, Answer local) => partialMiss(raw, local) == 'price';
 
 /// Said before the web sentence. The lookup already happened when this is shown.
 const lookedUpLine = 'My Medicare files do not have that, so I looked it up on the public web.';
@@ -90,8 +81,8 @@ const noWebResultLine = 'I looked on the public web too, but I could not find a 
 const privateAccountLine = 'I cannot look up your own Medicare account, bills, or claims, and I will not search the web for them. Log in at Medicare.gov or call 1-800-MEDICARE.';
 const noWebLookupLine = 'I could not look this up on the web right now. For a reliable answer, check Medicare.gov or call 1-800-MEDICARE.';
 
-Answer attachGap(Answer local, GapNote note, {String lead = lookedUpLine}) {
-  final summary = _clip(_plainWeb(note.text), 420);
+Answer attachGap(Answer local, GapNote note, {String lead = lookedUpLine, String question = ''}) {
+  final summary = _clip(dropAffirmations(_plainWeb(note.text), question: question), 420);
   final source = note.source.trim().isEmpty ? 'a public web page' : note.source.trim();
   final url = note.url.trim();
   final extra = 'From the web ($source): $summary${url.isEmpty ? '' : '\nSource: $source, $url'}';
@@ -143,6 +134,9 @@ String _plainWeb(String text) => text
 /// Eve never reads a web address.
 String _unlinked(String text) => text.replaceAll(RegExp(r'\(?https?://\S+\)?'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
+/// Keeps a leading "Yes." only when it answers a yes or no question.
+String dropLeadingYesUnless(String text, String question) => question.isNotEmpty && yesNoQuestion(question) ? text.trim() : dropLeadingYes(text);
+
 /// A bare "Yes." (or "Sure.") at the start of a local reply reads oddly after the file sentence.
 String dropLeadingYes(String text) {
   final trimmed = text.trimLeft();
@@ -161,7 +155,7 @@ final _street = RegExp(
 /// [shown] is the displayed text; when it has phones or addresses the service already left out
 /// of [spoken], Eve still says they are on screen.
 String speakableLocal(String spoken, {int limit = 260, String shown = ''}) {
-  var out = dropLeadingYes(spoken);
+  var out = spoken.trim();
   final hadPhone = _phone.hasMatch(out) || _phone.hasMatch(shown);
   final hadStreet = _street.hasMatch(out) || _street.hasMatch(shown);
   final hadUrl = _url.hasMatch(out) || _url.hasMatch(shown);
@@ -191,11 +185,11 @@ String speakableLocal(String spoken, {int limit = 260, String shown = ''}) {
 }
 
 /// Keeps the sample-file sentence and adds one labeled local sentence plus the row cards.
-Answer attachLocal(Answer local, LocalNote note) {
+Answer attachLocal(Answer local, LocalNote note, {String question = ''}) {
   final source = note.source.trim().isEmpty ? 'Local Medicare files' : note.source.trim();
   final detail = note.detail.trim();
-  final summary = _clip(dropLeadingYes(note.text.trim()), 900);
-  final spoken = speakableLocal(note.spoken.trim().isEmpty ? summary : note.spoken.trim(), shown: summary);
+  final summary = _clip(dropAffirmations(dropLeadingYesUnless(note.text.trim(), question), question: question), 900);
+  final spoken = speakableLocal(dropLeadingYesUnless(note.spoken.trim().isEmpty ? summary : note.spoken.trim(), question), shown: summary);
   final label = detail.isEmpty ? source : '$source, $detail';
   return Answer(
     text: '${local.text}\n\nFrom the ${label[0].toLowerCase()}${label.substring(1)}: $summary',
@@ -208,6 +202,8 @@ Answer attachLocal(Answer local, LocalNote note) {
   );
 }
 
+/// The single ask path's answer step: file answer (with scope guards), then the local Medicare
+/// files, then the public web, then one spoken-text clean-up for every source.
 Future<Answer> answerWithLookup(
   String raw,
   ProfileFacts profile,
@@ -220,25 +216,46 @@ Future<Answer> answerWithLookup(
   Duration localTimeout = const Duration(seconds: 45),
   Duration webTimeout = const Duration(seconds: 40),
 }) async {
-  final local = answerQuestion(raw, profile, facts, last);
-  if (shouldAskLocal(local) && privateAccount(raw)) return attachPrivate(local);
-  if (localFiles != null && shouldAskLocal(local)) {
+  final answer = await _answerWithLookup(raw, profile, facts,
+      last: last, lookup: lookup, localFiles: localFiles, history: history, lane: lane, localTimeout: localTimeout, webTimeout: webTimeout);
+  return finalizeAnswer(answer, raw);
+}
+
+Future<Answer> _answerWithLookup(
+  String raw,
+  ProfileFacts profile,
+  Facts facts, {
+  Topic? last,
+  GapLookup? lookup,
+  LocalLookup? localFiles,
+  required List<LocalTurn> history,
+  required String lane,
+  required Duration localTimeout,
+  required Duration webTimeout,
+}) async {
+  final local = scopeGuard(raw, answerQuestion(raw, profile, facts, last), profile, facts);
+  if (local.crisis != null) return local;
+  final miss = shouldAskLocal(local);
+  if (miss && privateAccount(raw)) return attachPrivate(local);
+  // A final sample answer that lacks the asked-for fact (no sample price, no amount, other year).
+  final partial = partialMiss(raw, local);
+  // A missing drug price goes straight to the web (the local files hold coverage, not retail prices).
+  if (localFiles != null && (miss || (partial != null && partial != 'price'))) {
     try {
       final note = await localFiles(LocalQuery(question: raw, history: history, zip: profile.zip, lane: lane)).timeout(localTimeout);
-      if (note != null && note.text.trim().isNotEmpty) return attachLocal(local, note);
+      if (note != null && note.text.trim().isNotEmpty) return attachLocal(local, note, question: raw);
     } catch (_) {
       // Service or Ollama down, or too slow: keep the file sentence and move on.
     }
   }
-  final priceOnly = samplePriceMissing(raw, local);
-  if (!priceOnly && !shouldLookUp(raw, local)) return local;
+  if (partial == null && !shouldLookUp(raw, local)) return local;
   if (lookup == null) return attachNoWeb(local, tried: false);
   try {
     final drug = local.topic.drugName;
-    final query = priceOnly && drug != null && !norm(raw).contains(norm(drug)) ? '$raw (the medicine is $drug)' : raw;
+    final query = partial == 'price' && drug != null && !norm(raw).contains(norm(drug)) ? '$raw (the medicine is $drug)' : raw;
     final note = await lookup(query).timeout(webTimeout);
     if (note == null || note.text.trim().isEmpty) return attachNoWeb(local, tried: true);
-    return attachGap(local, note, lead: priceOnly ? priceLookedUpLine : lookedUpLine);
+    return attachGap(local, note, lead: partial != null ? partialLookedUpLine(partial) : lookedUpLine, question: raw);
   } catch (_) {
     return attachNoWeb(local, tried: true);
   }
