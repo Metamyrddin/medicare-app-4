@@ -2,9 +2,14 @@ import 'engine.dart';
 import 'models.dart';
 
 class GapNote {
-  const GapNote({required this.text, required this.source});
+  const GapNote({required this.text, required this.source, this.url = ''});
   final String text;
+
+  /// Site name shown and spoken, for example `medicare.gov`.
   final String source;
+
+  /// The cited page. Shown on screen, never spoken.
+  final String url;
 }
 
 typedef GapLookup = Future<GapNote?> Function(String question);
@@ -42,25 +47,40 @@ typedef LocalLookup = Future<LocalNote?> Function(LocalQuery query);
 /// A crisis, a repeat, or any file answer (topic.kind other than none) never goes there.
 bool shouldAskLocal(Answer local) => local.crisis == null && !local.repeatLast && local.topic.kind == 'none';
 
-/// File answer first. A web note is added only when the files have no fact
-/// and the question is not a price, a premium, a deductible, or a person.
+/// A question about the person's own account. It is declined, never looked up.
+bool privateAccount(String raw) => RegExp(
+        r"\b(my medicare number|my medicare card number|my mbi|my bill|my bills|my claim|my claims|my account|my plan account|my statement|my eob|my balance|my payment history|my social security number|my ssn|my login|my password)\b")
+    .hasMatch(norm(raw));
+
+/// File answer first, then the local Medicare files, then the public web last.
+/// The web is asked only when the files have no fact. A crisis, a repeat, a private
+/// account question, and a person or doctor lookup never go to the web.
+/// Owner change 2026-11-30: a price, premium, deductible, or copay miss may go to the web,
+/// and the web sentence names its source.
 bool shouldLookUp(String raw, Answer local) {
   if (local.crisis != null || local.repeatLast) return false;
   final kind = local.topic.kind;
   if (kind != 'none') return false;
+  if (privateAccount(raw)) return false;
   final q = norm(raw);
-  if (RegExp(r'\b(how much|price|prices|cost|costs|copay|co-pay|premium|deductible|tier)\b').hasMatch(q)) return false;
   if (RegExp(r"\b(who is|who's|dr |doctor|doctors|physician|find a|near me)\b").hasMatch(q)) return false;
   return true;
 }
 
+/// Said before the web sentence. The lookup already happened when this is shown.
+const lookedUpLine = 'My Medicare files do not have that, so I looked it up on the public web.';
+const noWebResultLine = 'I looked on the public web too, but I could not find a reliable answer. For a reliable answer, check Medicare.gov or call 1-800-MEDICARE.';
+const privateAccountLine = 'I cannot look up your own Medicare account, bills, or claims, and I will not search the web for them. Log in at Medicare.gov or call 1-800-MEDICARE.';
+const noWebLookupLine = 'I could not look this up on the web right now. For a reliable answer, check Medicare.gov or call 1-800-MEDICARE.';
+
 Answer attachGap(Answer local, GapNote note) {
-  final summary = _clip(note.text.trim(), 420);
+  final summary = _clip(_plainWeb(note.text), 420);
   final source = note.source.trim().isEmpty ? 'a public web page' : note.source.trim();
-  final extra = 'From the web ($source): $summary';
-  final spokenExtra = 'From the web, $source. ${_clip(summary, 220)}';
+  final url = note.url.trim();
+  final extra = 'From the web ($source): $summary${url.isEmpty ? '' : '\nSource: $source, $url'}';
+  final spokenExtra = 'I looked it up on the public web. From the web, $source. ${_clip(_unlinked(summary), 220)}';
   return Answer(
-    text: '${local.text}\n\n$extra',
+    text: '${local.text}\n\n$lookedUpLine\n\n$extra',
     spoken: '${local.spoken} $spokenExtra',
     cards: local.cards,
     sourceLabel: 'Sample files, then the web',
@@ -69,6 +89,42 @@ Answer attachGap(Answer local, GapNote note) {
     crisis: local.crisis,
   );
 }
+
+/// The web was allowed but gave nothing usable. [tried] is false when there was no key,
+/// so the app never says it searched when it did not.
+Answer attachNoWeb(Answer local, {required bool tried}) {
+  final line = tried ? noWebResultLine : noWebLookupLine;
+  return Answer(
+    text: '${local.text}\n\n$line',
+    spoken: '${local.spoken} $line',
+    cards: local.cards,
+    sourceLabel: local.sourceLabel,
+    confident: local.confident,
+    topic: local.topic,
+    crisis: local.crisis,
+  );
+}
+
+/// A private account question is declined. It never goes to the local model or the web.
+Answer attachPrivate(Answer local) => Answer(
+      text: '${local.text}\n\n$privateAccountLine',
+      spoken: '${local.spoken} $privateAccountLine',
+      cards: local.cards,
+      sourceLabel: local.sourceLabel,
+      confident: true,
+      topic: local.topic,
+      crisis: local.crisis,
+    );
+
+/// Markdown links become their words. Bare citation markers are dropped.
+String _plainWeb(String text) => text
+    .replaceAll(RegExp(r'\[\[\d+\]\]\([^)]*\)'), '')
+    .replaceAllMapped(RegExp(r'\[([^\]]+)\]\((https?://[^)]+)\)'), (m) => m.group(1)!)
+    .replaceAll(RegExp(r'\*\*|__'), '')
+    .trim();
+
+/// Eve never reads a web address.
+String _unlinked(String text) => text.replaceAll(RegExp(r'\(?https?://\S+\)?'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// Keeps the sample-file sentence and adds one labeled local sentence plus the row cards.
 Answer attachLocal(Answer local, LocalNote note) {
@@ -98,8 +154,10 @@ Future<Answer> answerWithLookup(
   List<LocalTurn> history = const [],
   String lane = 'chat',
   Duration localTimeout = const Duration(seconds: 45),
+  Duration webTimeout = const Duration(seconds: 40),
 }) async {
   final local = answerQuestion(raw, profile, facts, last);
+  if (shouldAskLocal(local) && privateAccount(raw)) return attachPrivate(local);
   if (localFiles != null && shouldAskLocal(local)) {
     try {
       final note = await localFiles(LocalQuery(question: raw, history: history, zip: profile.zip, lane: lane)).timeout(localTimeout);
@@ -108,13 +166,14 @@ Future<Answer> answerWithLookup(
       // Service or Ollama down, or too slow: keep the file sentence and move on.
     }
   }
-  if (!shouldLookUp(raw, local) || lookup == null) return local;
+  if (!shouldLookUp(raw, local)) return local;
+  if (lookup == null) return attachNoWeb(local, tried: false);
   try {
-    final note = await lookup(raw);
-    if (note == null || note.text.trim().isEmpty) return local;
+    final note = await lookup(raw).timeout(webTimeout);
+    if (note == null || note.text.trim().isEmpty) return attachNoWeb(local, tried: true);
     return attachGap(local, note);
   } catch (_) {
-    return local;
+    return attachNoWeb(local, tried: true);
   }
 }
 

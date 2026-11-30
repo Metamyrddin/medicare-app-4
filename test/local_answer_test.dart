@@ -7,6 +7,7 @@ import 'package:medicare_companion/answer/engine.dart';
 import 'package:medicare_companion/answer/models.dart';
 import 'package:medicare_companion/data/catalog.dart';
 import 'package:medicare_companion/services/local_service.dart';
+import 'package:medicare_companion/services/web_lookup.dart';
 
 /// A fake local Medicare files client. It counts calls and returns [note].
 class FakeLocal {
@@ -143,26 +144,120 @@ void main() {
     expect(answer.cards.single.name, 'Boise Va Medical Center');
   });
 
-  test('a price miss does not call the web even when local retrieval returns nothing', () async {
+  test('a price miss with no local hit is looked up on the web and shows a named source', () async {
+    // Owner spec change 2026-11-30: money misses may go to the web, labeled with their source.
     final local = FakeLocal();
-    final web = FakeWeb(const GapNote(text: 'A fake price.', source: 'example.com'));
+    final web = FakeWeb(const GapNote(
+      text: 'According to GoodRx, Ozempic costs about \$1,000 a month without insurance. Prices can change.',
+      source: 'goodrx.com',
+      url: 'https://www.goodrx.com/ozempic',
+    ));
+    final file = answerQuestion('How much is wonderstatin?', margaret(), catalog.facts);
     final answer = await answerWithLookup('How much is wonderstatin?', margaret(), catalog.facts, lookup: web.call, localFiles: local.call);
     expect(local.calls, 1);
-    expect(web.calls, 0);
+    expect(web.calls, 1);
+    expect(answer.text, startsWith(file.text));
     expect(answer.text, contains('do not have that in the sample files'));
+    expect(answer.text, contains(lookedUpLine));
+    expect(answer.text, contains('From the web (goodrx.com): According to GoodRx'));
+    expect(answer.text, contains('Source: goodrx.com, https://www.goodrx.com/ozempic'));
     expect(answer.text, isNot(contains('From the local')));
-    expect(answer.text, isNot(contains('From the web')));
+    expect(answer.spoken, contains('From the web, goodrx.com.'));
+    expect(answer.spoken, isNot(contains('http')));
+    expect(answer.sourceLabel, 'Sample files, then the web');
     expect(answer.cards, isEmpty);
+  });
+
+  test('a web lookup that finds nothing or fails says so and shows no source', () async {
+    Future<GapNote?> nothing(String q) async => null;
+    Future<GapNote?> broken(String q) async => throw const SocketExceptionLike();
+    Future<GapNote?> slow(String q) => Future<GapNote?>.delayed(const Duration(seconds: 5), () => const GapNote(text: 'late', source: 'late.com', url: 'https://late.com'));
+    for (final web in [nothing, broken, slow]) {
+      final answer = await answerWithLookup('How much is wonderstatin?', margaret(), catalog.facts, lookup: web, localFiles: FakeLocal().call, webTimeout: const Duration(milliseconds: 50));
+      expect(answer.text, contains('do not have that in the sample files'));
+      expect(answer.text, contains(noWebResultLine));
+      expect(answer.text, contains('Medicare.gov'));
+      expect(answer.text, isNot(contains('From the web')));
+      expect(answer.text, isNot(contains('Source:')));
+      expect(answer.text, isNot(contains('late')));
+      expect(answer.sourceLabel, 'Sample files');
+    }
+  });
+
+  test('with no key the app does not claim it searched', () async {
+    final answer = await answerWithLookup('How much is wonderstatin?', margaret(), catalog.facts, localFiles: FakeLocal().call);
+    expect(answer.text, contains(noWebLookupLine));
+    expect(answer.text, isNot(contains('I looked')));
+    expect(answer.text, isNot(contains('From the web')));
+    expect(answer.spoken, contains('1-800-MEDICARE'));
+  });
+
+  test('a private account question is declined and never calls the local model or the web', () async {
+    for (final question in ['What is my Medicare number?', 'Can you check my claim from last week?', 'Why is my bill so high this month?']) {
+      final local = FakeLocal(const LocalNote(text: 'not this', spoken: 'not this'));
+      final web = FakeWeb(const GapNote(text: 'not this', source: 'example.com', url: 'https://example.com'));
+      final answer = await answerWithLookup(question, margaret(), catalog.facts, lookup: web.call, localFiles: local.call);
+      expect(local.calls, 0, reason: question);
+      expect(web.calls, 0, reason: question);
+      expect(answer.text, isNot(contains('not this')));
+      expect(answer.topic.kind, 'none', reason: question);
+      expect(answer.text, contains(privateAccountLine), reason: question);
+    }
+  });
+
+  test('a doctor or person lookup never calls the web, even after a local miss', () async {
+    for (final question in ['Find a neurologist in Boise, ID', 'Who is Adam Alessio?', 'Find a doctor near me who takes Medicare']) {
+      final web = FakeWeb(const GapNote(text: 'A made up doctor.', source: 'example.com', url: 'https://example.com'));
+      final answer = await answerWithLookup(question, margaret(), catalog.facts, lookup: web.call, localFiles: FakeLocal().call);
+      expect(web.calls, 0, reason: question);
+      expect(answer.text, isNot(contains('made up')));
+      expect(answer.text, isNot(contains('From the web')));
+    }
+  });
+
+  test('a web answer with a link keeps the words, shows the address, and Eve does not read it', () {
+    final file = answerQuestion('What is the cancellation policy for Product Z?', catalog.profiles.first, catalog.facts);
+    final answer = attachGap(file, const GapNote(text: 'See [Medicare.gov](https://www.medicare.gov/basics) for plan rules. [[1]](https://www.medicare.gov/basics)', source: 'medicare.gov', url: 'https://www.medicare.gov/basics'));
+    expect(answer.text, contains('From the web (medicare.gov): See Medicare.gov for plan rules.'));
+    expect(answer.text, contains('Source: medicare.gov, https://www.medicare.gov/basics'));
+    expect(answer.spoken, isNot(contains('http')));
+    expect(answer.spoken, isNot(contains('[')));
+  });
+
+  test('a web reply needs a cited page, and "nothing reliable" is not shown', () {
+    final cited = parseWebNote({
+      'output': [
+        {
+          'type': 'message',
+          'content': [
+            {
+              'type': 'output_text',
+              'text': 'According to GoodRx, the list price is about \$1,000 a month.',
+              'annotations': [
+                {'type': 'url_citation', 'url': 'https://www.goodrx.com/ozempic', 'title': 'Ozempic prices'},
+              ],
+            }
+          ],
+        }
+      ],
+    })!;
+    expect(cited.source, 'goodrx.com');
+    expect(cited.url, 'https://www.goodrx.com/ozempic');
+    expect(parseWebNote({'output_text': 'Something.', 'citations': ['https://www.medicare.gov/x']})!.source, 'medicare.gov');
+    expect(parseWebNote({'output_text': 'Something with no source.'}), isNull);
+    expect(parseWebNote({'output_text': noReliableAnswer, 'citations': ['https://example.com']}), isNull);
   });
 
   test('a non-money miss with no local hit still uses the labeled web note', () async {
     final local = FakeLocal();
-    final web = FakeWeb(const GapNote(text: 'Product Z is not a Medicare program. This sample does not decide anything.', source: 'example.gov'));
+    final web = FakeWeb(const GapNote(text: 'Product Z is not a Medicare program. This sample does not decide anything.', source: 'example.gov', url: 'https://example.gov/product-z'));
     final answer = await answerWithLookup('What is the cancellation policy for Product Z?', margaret(), catalog.facts, lookup: web.call, localFiles: local.call);
     expect(local.calls, 1);
     expect(web.calls, 1);
     expect(answer.text, contains('do not have that in the sample files'));
+    expect(answer.text, contains(lookedUpLine));
     expect(answer.text, contains('From the web (example.gov):'));
+    expect(answer.text, contains('Source: example.gov, https://example.gov/product-z'));
     expect(answer.text, isNot(contains('From the local')));
     expect(answer.sourceLabel, 'Sample files, then the web');
     expect(answer.cards, isEmpty);
@@ -173,7 +268,8 @@ void main() {
     Future<LocalNote?> slow(LocalQuery query) => Future<LocalNote?>.delayed(const Duration(seconds: 5), () => _hospitalNote);
     for (final client in [down, slow]) {
       final answer = await answerWithLookup('How much is wonderstatin?', margaret(), catalog.facts, localFiles: client, localTimeout: const Duration(milliseconds: 50));
-      expect(answer.text, answerQuestion('How much is wonderstatin?', margaret(), catalog.facts).text);
+      expect(answer.text, startsWith(answerQuestion('How much is wonderstatin?', margaret(), catalog.facts).text));
+      expect(answer.text, contains(noWebLookupLine));
       expect(answer.text, isNot(contains('From the local')));
       expect(answer.sourceLabel, 'Sample files');
     }

@@ -36,14 +36,18 @@ void main() {
     expect(answer.text, startsWith('Call 911 now.'));
   });
 
-  test('a missing price stays on the file', () async {
+  // Owner spec change 2026-11-30: a missing price is looked up on the web and must name its source.
+  test('a missing price is looked up on the web, keeps the file sentence, and names the source', () async {
     var calls = 0;
     final answer = await answerWithLookup('How much is wonderstatin?', margaret(), catalog.facts, lookup: (question) async {
       calls += 1;
-      return const GapNote(text: 'A fake price.', source: 'example.com');
+      return const GapNote(text: 'A public price page says it is not a real drug.', source: 'example.com', url: 'https://example.com/price');
     });
-    expect(calls, 0);
+    expect(calls, 1);
     expect(answer.text, contains('do not have that in the sample files'));
+    expect(answer.text, contains('From the web (example.com): A public price page'));
+    expect(answer.text, contains('Source: example.com, https://example.com/price'));
+    expect(answer.sourceLabel, 'Sample files, then the web');
     expect(answer.cards, isEmpty);
   });
 
