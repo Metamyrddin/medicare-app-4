@@ -30,6 +30,76 @@ String? _place(String q) {
   return null;
 }
 
+/// Sample-city states: a state-only question about one of these uses that sample city.
+const _stateCity = {'washington': 'seattle', 'wa': 'seattle', 'colorado': 'denver', 'co': 'denver', 'florida': 'miami', 'fl': 'miami', 'texas': 'dallas', 'tx': 'dallas', 'arizona': 'phoenix', 'az': 'phoenix'};
+
+const _stateNames = {
+  'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'florida', 'georgia', 'hawaii', 'idaho', 'illinois', 'indiana', 'iowa', 'kansas', 'kentucky', 'louisiana', 'maine', 'maryland', 'massachusetts', 'michigan', 'minnesota', 'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'new hampshire', 'new jersey', 'new mexico', 'new york', 'north carolina', 'north dakota', 'ohio', 'oklahoma', 'oregon', 'pennsylvania', 'rhode island', 'south carolina', 'south dakota', 'tennessee', 'texas', 'utah', 'vermont', 'virginia', 'washington', 'west virginia', 'wisconsin', 'wyoming', 'district of columbia', 'puerto rico',
+};
+
+const _stateCodes = {
+  'al', 'ak', 'az', 'ar', 'ca', 'co', 'ct', 'de', 'fl', 'ga', 'hi', 'id', 'il', 'in', 'ia', 'ks', 'ky', 'la', 'me', 'md', 'ma', 'mi', 'mn', 'ms', 'mo', 'mt', 'ne', 'nv', 'nh', 'nj', 'nm', 'ny', 'nc', 'nd', 'oh', 'ok', 'or', 'pa', 'ri', 'sc', 'sd', 'tn', 'tx', 'ut', 'vt', 'va', 'wa', 'wv', 'wi', 'wy', 'dc', 'pr',
+};
+
+/// Words after "in" that are not a place ("in my plan", "in network", "near me").
+const _notPlaceWords = {'my', 'your', 'our', 'his', 'her', 'their', 'a', 'an', 'this', 'that', 'network', 'person', 'general', 'medicare', 'plan', 'part', 'town', 'here', 'me', 'office', 'hospital', 'private', 'english', 'spanish', 'plain', 'the', 'it', 'case', 'mind', 'charge', 'practice', 'good', 'which', 'what', 'one', 'two'};
+
+const _medicalWords = {'heart', 'failure', 'disease', 'care', 'diabetes', 'cancer', 'surgery', 'medicine', 'health', 'treatment', 'pain', 'kidney', 'lung', 'skin', 'eye', 'eyes', 'bone', 'bones', 'joint', 'joints', 'back', 'knee', 'hip', 'stroke', 'memory', 'dementia', 'sleep', 'blood', 'pressure', 'cholesterol', 'arthritis', 'rehab', 'therapy', 'women', 'men', 'children', 'kids', 'seniors', 'older', 'adults', 'telehealth', 'video', 'person'};
+
+class _NamedPlace {
+  const _NamedPlace({this.cluster, this.other});
+  /// A sample city cluster the user named (by a sample-city state).
+  final String? cluster;
+  /// A place the user named that has no sample clinicians, as shown, for example `Boise, ID`.
+  final String? other;
+}
+
+String _title(String words) => words.split(' ').where((w) => w.isNotEmpty).map((w) => w.length <= 2 && _stateCodes.contains(w) ? w.toUpperCase() : '${w[0].toUpperCase()}${w.substring(1)}').join(' ');
+
+/// Reads the place after "in", "near", or "around" when it is not one of the five sample cities.
+/// Null when no place is named. Sample cities themselves are matched by [_place] first.
+_NamedPlace? _namedPlace(String q) {
+  final matches = RegExp(r"\b(?:in|near|around) ([a-z0-9' ]+)").allMatches(q).toList();
+  for (final match in matches.reversed) {
+    var phrase = match.group(1)!.split(RegExp(r"\b(?:who|that|which|with|for|and|accepting|accept|taking|takes|take|please|today|now|area|region|county|city|or|to)\b")).first.trim();
+    if (phrase.startsWith('the ')) phrase = phrase.substring(4).trim();
+    final words = phrase.split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty || words.length > 5 || _notPlaceWords.contains(words.first)) continue;
+    final zip = RegExp(r'^\d{5}$');
+    if (words.length == 1 && zip.hasMatch(words.first)) return _NamedPlace(other: 'ZIP ${words.first}');
+    if (words.any((w) => RegExp(r'\d').hasMatch(w))) continue;
+    String? state;
+    var city = words;
+    for (final size in [3, 2, 1]) {
+      if (words.length < size) continue;
+      final tail = words.sublist(words.length - size).join(' ');
+      if (_stateNames.contains(tail) || (size == 1 && words.length > 1 && _stateCodes.contains(tail))) {
+        state = tail;
+        city = words.sublist(0, words.length - size);
+        break;
+      }
+    }
+    if (city.isEmpty) {
+      final sample = _stateCity[state];
+      if (sample != null) return _NamedPlace(cluster: sample);
+      return _NamedPlace(other: _title(state!));
+    }
+    if (city.length > 3) continue;
+    if (state == null) {
+      // No state named: only a short phrase that ends the question counts as a place, so
+      // "a cardiologist who treats heart failure" is not read as a city.
+      final rest = match.group(1)!.substring(match.group(1)!.indexOf(phrase) + phrase.length);
+      final filler = RegExp(r'^(?:\s*\b(?:please|today|now|area|region|county|city)\b)*\s*$').hasMatch(rest);
+      final clause = RegExp(r'^\s*(?:who|that|which|accepting|accepts|taking|takes|for|with|and|to|or)\b').hasMatch(rest);
+      if (!filler && !clause) continue;
+      if (city.any(_medicalWords.contains)) continue;
+    }
+    final shown = _title(city.join(' '));
+    return _NamedPlace(other: state == null ? shown : '$shown, ${_title(state)}');
+  }
+  return null;
+}
+
 class _Specialty {
   _Specialty(this.keys, this.spoken, this.pattern);
   final List<String> keys;
@@ -265,7 +335,20 @@ Answer? _people(String q, ProfileFacts profile, Facts facts) {
     }
     return null;
   }
-  final place = _place(q) ?? profile.cluster;
+  final sampleCity = _place(q);
+  final elsewhere = sampleCity == null ? _namedPlace(q) : null;
+  if (elsewhere?.other != null) {
+    // The user named a place with no sample clinicians. Never show a doctor from a different city.
+    final where = elsewhere!.other!;
+    final people = specialty == null ? 'doctors' : '${specialty.spoken}s';
+    final text = 'I do not have any $people in $where in my sample clinician file, so I will not show a doctor from a different city. '
+        'The sample clinician file covers Seattle, Denver, Miami, Dallas, and Phoenix. To find one near you, use Care Compare on Medicare.gov or call 1-800-MEDICARE.';
+    final spoken = 'I do not have any $people in $where in my sample clinician file. To find one near you, use Care Compare on Medicare.gov or call 1-800-MEDICARE.';
+    // kind none: the file has no fact, so the Windows demo may ask the local Medicare files.
+    // specialty marks a doctor lookup, which never goes to the public web.
+    return Answer(text: text, spoken: spoken, cards: const [], sourceLabel: 'Sample clinician file', confident: true, topic: Topic(kind: 'none', specialty: specialty?.spoken ?? 'doctor'));
+  }
+  final place = sampleCity ?? elsewhere?.cluster ?? profile.cluster;
   final city = cityNames[place] ?? place;
   final sameCity = place == profile.cluster;
   var pool = facts.clinicians.where((item) => item.cluster == place).toList();

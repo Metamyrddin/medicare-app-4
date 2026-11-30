@@ -63,7 +63,9 @@ bool shouldLookUp(String raw, Answer local) {
   if (kind != 'none') return false;
   if (privateAccount(raw)) return false;
   final q = norm(raw);
-  if (RegExp(r"\b(who is|who's|dr |doctor|doctors|physician|find a|near me)\b").hasMatch(q)) return false;
+  // A doctor or person lookup, including a sample clinician miss (topic.specialty is set).
+  if (local.topic.specialty != null) return false;
+  if (RegExp(r"\b(who is|who's|dr |doctor|doctors|physician|physicians|find a|near me|specialist|specialists|clinician|clinicians|provider|providers|dentist|dentists|surgeon|surgeons|internist|internists|psychiatrist|psychiatrists|\w+ologists?)\b").hasMatch(q)) return false;
   return true;
 }
 

@@ -210,6 +210,30 @@ void main() {
     }
   });
 
+  test('a sample clinician miss in another city may use the local files but never the web', () async {
+    for (final question in ['Find a cardiologist in Boise, ID', 'Are there cardiologists in Boise, ID?', 'Any heart doctors in Austin, TX?']) {
+      final web = FakeWeb(const GapNote(text: 'A made up doctor.', source: 'example.com', url: 'https://example.com'));
+      final miss = await answerWithLookup(question, margaret(), catalog.facts, lookup: web.call, localFiles: FakeLocal().call);
+      expect(web.calls, 0, reason: question);
+      expect(miss.text, contains('in my sample clinician file'), reason: question);
+      expect(miss.text, isNot(contains('From the web')), reason: question);
+      expect(miss.cards, isEmpty, reason: question);
+    }
+    final local = FakeLocal(const LocalNote(
+      text: 'Medicare data lists cardiology clinicians in Boise, ID.',
+      spoken: 'Medicare data lists cardiology clinicians in Boise.',
+      source: 'Local Medicare files',
+      detail: 'CMS Doctors & Clinicians data',
+    ));
+    final web = FakeWeb(const GapNote(text: 'A made up doctor.', source: 'example.com', url: 'https://example.com'));
+    final hit = await answerWithLookup('Find a cardiologist in Boise, ID', margaret(), catalog.facts, lookup: web.call, localFiles: local.call);
+    expect(local.calls, 1);
+    expect(web.calls, 0);
+    expect(hit.text, startsWith('I do not have any cardiologists in Boise, ID in my sample clinician file'));
+    expect(hit.text, contains('From the local Medicare files, CMS Doctors & Clinicians data:'));
+    expect(hit.text, isNot(contains('Okada')));
+  });
+
   test('a web lookup that finds nothing or fails says so and shows no source', () async {
     Future<GapNote?> nothing(String q) async => null;
     Future<GapNote?> broken(String q) async => throw const SocketExceptionLike();

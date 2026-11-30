@@ -106,4 +106,70 @@ void main() {
     expect(answer.crisis, isNull);
     expect(answer.topic.faqId, 'part-b');
   });
+
+  // 2026-11-30: a named place with no sample clinicians must not return a doctor from another city.
+  test('a cardiologist in Boise, ID is an honest miss, not a Seattle doctor', () {
+    final answer = answerQuestion('Find a cardiologist in Boise, ID', margaret(), catalog.facts);
+    expect(answer.cards, isEmpty);
+    expect(answer.text, contains('I do not have any cardiologists in Boise, ID in my sample clinician file'));
+    expect(answer.text, contains('Seattle, Denver, Miami, Dallas, and Phoenix'));
+    expect(answer.text, contains('Care Compare on Medicare.gov'));
+    expect(answer.text, isNot(contains('Okada')));
+    expect(answer.spoken, isNot(contains('Okada')));
+    expect(answer.spoken, contains('Boise, ID'));
+    expect(answer.topic.kind, 'none');
+    expect(answer.topic.specialty, 'cardiologist');
+  });
+
+  test('other unknown places and formats are honest misses with no cards', () {
+    final cases = {
+      'Are there cardiologists in Boise, ID?': 'cardiologists in Boise, ID',
+      'Find a doctor in Boise': 'doctors in Boise',
+      'Find a heart doctor in Austin, TX': 'cardiologists in Austin, TX',
+      'Find a dentist in 83702': 'dentists in ZIP 83702',
+      'Find a cardiologist in Idaho': 'cardiologists in Idaho',
+      'Find a cardiologist in New York': 'cardiologists in New York',
+      'Find a cardiologist in Boise who takes Medicare': 'cardiologists in Boise',
+    };
+    for (final entry in cases.entries) {
+      for (final profile in [margaret(), james()]) {
+        final answer = answerQuestion(entry.key, profile, catalog.facts);
+        expect(answer.cards, isEmpty, reason: entry.key);
+        expect(answer.text, contains('I do not have any ${entry.value} in my sample clinician file'), reason: entry.key);
+        expect(answer.topic.kind, 'none', reason: entry.key);
+      }
+    }
+  });
+
+  test('a sample city still returns only that city, and a sample-city state uses that city', () {
+    for (final city in ['Seattle', 'Denver', 'Miami', 'Dallas', 'Phoenix']) {
+      for (final question in ['Find a cardiologist in $city', 'Find a doctor in $city']) {
+        final answer = answerQuestion(question, margaret(), catalog.facts);
+        expect(answer.topic.kind, 'clinician', reason: question);
+        expect(answer.cards.every((card) => card.city == city), isTrue, reason: question);
+        expect(answer.text, contains(city), reason: question);
+      }
+    }
+    final seattle = answerQuestion('Find a cardiologist in Seattle, WA', margaret(), catalog.facts);
+    expect(seattle.cards.single.name, 'David Okada');
+    final texas = answerQuestion('Find a cardiologist in Texas', margaret(), catalog.facts);
+    expect(texas.cards, isNotEmpty);
+    expect(texas.cards.every((card) => card.city == 'Dallas'), isTrue);
+  });
+
+  test('near me, no place, and non-place phrases still use the profile city', () {
+    for (final question in ['Find a cardiologist near me', 'Find a cardiologist', 'Find a cardiologist who treats heart failure', 'Find a doctor in my plan', 'Find a cardiologist in network']) {
+      final answer = answerQuestion(question, margaret(), catalog.facts);
+      expect(answer.topic.kind, 'clinician', reason: question);
+      expect(answer.cards, isNotEmpty, reason: question);
+      expect(answer.cards.every((card) => card.city == 'Seattle'), isTrue, reason: question);
+    }
+  });
+
+  test('an unknown specialty in an unknown city stays a plain file miss', () {
+    final answer = answerQuestion('Find a neurologist in Boise, ID', margaret(), catalog.facts);
+    expect(answer.cards, isEmpty);
+    expect(answer.topic.kind, 'none');
+    expect(answer.text, isNot(contains('Seattle.')));
+  });
 }

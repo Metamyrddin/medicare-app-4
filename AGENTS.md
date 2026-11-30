@@ -34,6 +34,8 @@ A name the tool did not return is not shown. “Adam Alessio” is not in the fi
 
 The JSON sample has no radiologists. `assets/data/medicare.db` does, for seattle, denver, miami, dallas, and phoenix. Windows desktop usually cannot open SQLite, so it keeps the JSON. Do not remove the database path to “fix” desktop. Android is the real clinician list.
 
+A named place that is not one of the five sample cities (for example `Boise, ID`, `Austin, TX`, `Idaho`, or an unknown ZIP) gets an honest miss: no cards, never a doctor from a different city, a pointer to Care Compare on Medicare.gov or 1-800-MEDICARE. It is `topic.kind` `none` with `topic.specialty` set, so the Windows demo may ask the local Medicare files, and it never goes to the web. A state that holds a sample city (Washington, Colorado, Florida, Texas, Arizona) uses that city. `near me` or no place uses the profile city.
+
 While `clinicianSearchPending` is true, a clinician question says search is still loading and does not call the model.
 
 ## Voice
