@@ -2,9 +2,11 @@ import 'context.dart';
 import 'engine.dart';
 import 'guards.dart';
 import 'models.dart';
+import 'network.dart';
 
 export 'context.dart';
 export 'guards.dart';
+export 'network.dart';
 
 class GapNote {
   const GapNote({required this.text, required this.source, this.url = ''});
@@ -42,7 +44,10 @@ class LocalQuery {
 /// A grounded answer from the local Medicare files (retrieval plus the v4 model).
 /// [cards] come from database rows on the service side, never from model prose.
 class LocalNote {
-  const LocalNote({required this.text, required this.spoken, this.source = 'Local Medicare files', this.detail = '', this.cards = const []});
+  const LocalNote({required this.text, required this.spoken, this.source = 'Local Medicare files', this.detail = '', this.cards = const [], this.clarify = false});
+
+  /// The files found several matches and ask which one ("Which plan do you mean: ...?"); [cards] are the options.
+  final bool clarify;
   final String text;
   final String spoken;
   final String source;
@@ -66,6 +71,8 @@ bool shouldLookUp(String raw, Answer local) {
   final kind = local.topic.kind;
   if (kind != 'none') return false;
   if (privateAccount(raw)) return false;
+  // A provider or facility network question: networks depend on the exact plan and are not on the public web.
+  if (networkWebBlock(raw)) return false;
   // A doctor or person lookup, including a sample clinician miss (topic.specialty is set).
   if (local.topic.specialty != null) return false;
   if (personLookup(raw)) return false;
@@ -244,20 +251,55 @@ Future<Answer> _answerWithLookup(
   // about the right entity, and the sample files, the local files, and the web all get that question.
   // A crisis turn is never rewritten or held for a clarifying question.
   final urgent = crisisKind(raw) != null || answerQuestion(raw, profile, facts, last).crisis != null;
-  final resolved = urgent ? Resolution(raw) : resolveFollowUp(raw, facts, history: history, last: last, profile: profile);
+  // A reply naming the doctor after "Which doctor do you mean?" carries into the pending network question.
+  final picked = urgent ? null : doctorReply(raw, history, facts, profile: profile);
+  final resolved = urgent
+      ? Resolution(raw)
+      : picked ?? resolveFollowUp(raw, facts, history: history, last: last, profile: profile);
   if (resolved.clarify != null) return clarifyAnswer(resolved.clarify!, last);
   final q = resolved.question;
+  // A network question about a provider or facility: the honest network line, the local facts about that
+  // place or person, and never the web. "Is my doctor on my plan?" with no doctor named asks which doctor.
+  final net = urgent ? null : networkAsk(q, facts);
+  if (net != null) {
+    var ask = net;
+    if (ask.type == 'doctor' && ask.name == null) {
+      final who = picked ?? namedReferent('doctor', history, facts, last: last, profile: profile);
+      if (who.clarify != null) return clarifyAnswer(who.clarify!, last);
+      ask = NetworkAsk('doctor', who.used!.name);
+    }
+    final answer = networkAnswer(ask, facts);
+    if (localFiles == null) return answer;
+    final localQ = ask.type == 'doctor' && ask.name != null ? 'Is ${doctorQueryName(ask.name!)} in my network?' : q;
+    try {
+      final note = await localFiles(LocalQuery(question: localQ, history: history, zip: profile.zip, lane: lane)).timeout(localTimeout);
+      final shown = note?.cards.where(providerCard).toList() ?? const <FactCard>[];
+      if (note != null && shown.isNotEmpty && !note.clarify) {
+        return attachLocal(answer, LocalNote(text: note.text, spoken: note.spoken, source: note.source, detail: note.detail, cards: shown), question: raw);
+      }
+    } catch (_) {}
+    return answer;
+  }
   final local = entityGuard(q, scopeGuard(q, answerQuestion(q, profile, facts, last), profile, facts), facts, used: resolved.used);
   if (local.crisis != null) return local;
   final miss = shouldAskLocal(local);
   if (miss && (privateAccount(q) || privateAccount(raw))) return attachPrivate(local);
+  // A general sample answer (an FAQ, or the sample plan) to a question that asks for real places, plans, or
+  // entities keeps its text and gets the local files' answer and cards below it. A specific sample answer stays final.
+  if (!miss && localFiles != null && genericSampleAnswer(q, local, facts)) {
+    try {
+      final note = await localFiles(LocalQuery(question: q, history: history, zip: profile.zip, lane: lane)).timeout(localTimeout);
+      if (note != null && note.text.trim().isNotEmpty) return note.clarify ? clarifyFromLocal(note, last) : attachLocal(local, note, question: raw);
+    } catch (_) {}
+    return local;
+  }
   // A final sample answer that lacks the asked-for fact (no sample price, no amount, other year).
   final partial = partialMiss(q, local);
   // A missing drug price goes straight to the web (the local files hold coverage, not retail prices).
   if (localFiles != null && (miss || (partial != null && partial != 'price'))) {
     try {
       final note = await localFiles(LocalQuery(question: q, history: history, zip: profile.zip, lane: lane)).timeout(localTimeout);
-      if (note != null && note.text.trim().isNotEmpty) return attachLocal(local, note, question: raw);
+      if (note != null && note.text.trim().isNotEmpty) return note.clarify ? clarifyFromLocal(note, last) : attachLocal(local, note, question: raw);
     } catch (_) {
       // Service or Ollama down, or too slow: keep the file sentence and move on.
     }
@@ -320,6 +362,71 @@ Answer entityGuard(String q, Answer answer, Facts facts, {Mention? used}) {
     );
   }
   return answer;
+}
+
+/// The user's reply to our "Which doctor do you mean?" after a network question about "my doctor":
+/// the pending question, with the doctor they named. Null for anything else.
+Resolution? doctorReply(String raw, List<LocalTurn> history, Facts facts, {ProfileFacts? profile}) {
+  if (history.length < 2) return null;
+  final asked = history.last;
+  if (asked.role != 'assistant' || !asked.text.startsWith('Which doctor')) return null;
+  final pending = history.sublist(0, history.length - 1).lastWhere((t) => t.role == 'user', orElse: () => const LocalTurn(role: 'user', text: ''));
+  final net = networkAsk(pending.text, facts);
+  if (net == null || net.type != 'doctor' || net.name != null) return null;
+  final sample = mentionsIn(raw, facts, profile: profile).where((m) => m.type == 'doctor').toList();
+  if (sample.isNotEmpty) return Resolution(pending.text, used: sample.first, changed: true);
+  final bare = raw.trim().replaceFirst(RegExp(r'[.?!]+$'), '')
+      .replaceFirst(RegExp(r"^(?:it'?s|it is|that'?s|my doctor is|my doctor'?s|her name is|his name is|the doctor is|i see|i mean)\s+", caseSensitive: false), '')
+      .replaceFirst(RegExp(r'^(?:dr\.?|doctor)\s+', caseSensitive: false), '');
+  if (!RegExp(r"^[A-Za-z][A-Za-z'.-]*(?:\s+[A-Za-z][A-Za-z'.-]*){0,3}$").hasMatch(bare)) return null;
+  const notNames = {'yes', 'no', 'nope', 'never', 'nevermind', 'ok', 'okay', 'what', 'why', 'how', 'i', 'not', 'none', 'skip', 'cancel', 'forget', 'thanks', 'thank', 'stop', 'help', 'dunno', 'unsure', 'idk'};
+  if (notNames.contains(bare.split(RegExp(r'\s+')).first.toLowerCase())) return null;
+  final name = bare.split(RegExp(r'\s+')).map((w) => '${w[0].toUpperCase()}${w.substring(1)}').join(' ');
+  return Resolution(pending.text, used: Mention('doctor', 'Dr. $name'), changed: true);
+}
+
+/// The sample answer is general (an FAQ, or the sample plan with no other entity) while the question asks for
+/// real entities: a kind of place or plan together with a place or a plan filter ("Part D plans in WA",
+/// "wheelchair suppliers in Denver", "$0 premium plans in 98101"), or a named plan, hospital, or pharmacy
+/// the sample files do not hold. Defined by what the answer and question contain, not by phrases.
+bool genericSampleAnswer(String q, Answer a, Facts facts) {
+  if (a.crisis != null || a.repeatLast) return false;
+  if (a.topic.kind != 'faq' && a.topic.kind != 'plan') return false;
+  final samplePlans = facts.plans.map((p) => p.name.toLowerCase()).toSet();
+  // Any card other than the sample plan means the sample files answered about a real entity.
+  if (a.cards.any((c) => !(c.type == 'plan' && samplePlans.contains(c.name.toLowerCase())))) return false;
+  final mentions = mentionsIn(q, facts);
+  final otherEntity = mentions.any((m) =>
+      (m.type == 'plan' && !samplePlans.contains(m.name.toLowerCase())) || m.type == 'hospital' || m.type == 'pharmacy');
+  if (otherEntity) return true;
+  final n = norm(q);
+  if (!_listNoun.hasMatch(n)) return false;
+  final place = mentions.any((m) => m.type == 'place') || RegExp(r'\b(near me|nearby|in my area|around here|close to me)\b').hasMatch(n) || _stateIn.hasMatch(q);
+  return place || _planFilter.hasMatch(q.toLowerCase());
+}
+
+final _listNoun = RegExp(r"\b(plans|plan options|drug plans?|part d plans?|advantage plans?|medigap plans?|hospitals?|pharmac(?:y|ies)|suppliers?|"
+    r"nursing homes?|skilled nursing|dialysis (?:centers?|clinics?|facilit(?:y|ies))|home health|hospices?|rehab|facilit(?:y|ies)|clinics?|urgent care|"
+    r"doctors?|specialists?|providers?|[a-z]+ologists?|[a-z]+iatrists?|surgeons?|dentists?)\b");
+final _planFilter = RegExp(r"(\$\s?\d|\bzero[- ]premium|\bno (?:monthly )?premium|\bpremium[- ]free|\bcheapest|\blowest|\bleast expensive|\bunder\b|\bless than\b|"
+    r"\b\d(?:\.\d)?\s*\+?\s*-?stars?|\bstars? or (?:more|higher|better)|\b(?:best|top|highest)[- ]rated|\bout[- ]of[- ]pocket max)");
+final _stateIn = RegExp(r"\b(?:in|for|across)\s+(?:[A-Z]{2}\b|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|"
+    r"Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|"
+    r"New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|"
+    r"Virginia|Washington|West Virginia|Wisconsin|Wyoming)\b");
+
+/// The local files ask which one they mean (several plans match a name). The options are the cards,
+/// so the reply ("the second one", or a name) resolves against them.
+Answer clarifyFromLocal(LocalNote note, Topic? last) {
+  final spoken = speakableLocal(note.spoken.trim().isEmpty ? note.text : note.spoken, shown: note.text);
+  return Answer(
+    text: note.text.trim(),
+    spoken: spoken,
+    cards: note.cards,
+    sourceLabel: 'Local Medicare files',
+    confident: true,
+    topic: Topic(kind: 'clarify', faqId: last?.faqId, drugName: last?.drugName, specialty: last?.specialty, place: last?.place),
+  );
 }
 
 /// A short clarifying question instead of a guess. The lane keeps its earlier topic.

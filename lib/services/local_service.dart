@@ -62,6 +62,7 @@ LocalNote? parseLocalNote(Map<String, dynamic> json) {
     source: (json['source'] as String? ?? 'Local Medicare files').trim(),
     detail: (json['detail'] as String? ?? '').trim(),
     cards: cards,
+    clarify: json['clarify'] == true,
   );
 }
 

@@ -440,7 +440,9 @@ Resolution resolveTurn(String raw, List<TurnContext> turns, Facts facts, {Profil
     final pending = turns.last;
     final before = turns.sublist(0, turns.length - 1);
     final again = resolveTurn(pending.raw, before, facts, profile: profile);
-    final options = again.options;
+    // Options come from re-resolving the pending question, or from the clarify answer's own cards
+    // (the local files asked "Which plan do you mean: A, B, or C?" and showed them).
+    final options = again.options.isNotEmpty ? again.options : pending.listed;
     Mention? pick;
     final number = RegExp(r'^#?([1-4])$').firstMatch(n);
     final idx = _ordinalIndex(n, options.length) ?? (number != null ? int.parse(number.group(1)!) - 1 : null);
@@ -454,6 +456,17 @@ Resolution resolveTurn(String raw, List<TurnContext> turns, Facts facts, {Profil
           break;
         }
       }
+    }
+    // "the PPO one", "the 057 one": a word only one option has (plan type, plan ID part) picks it.
+    if (pick == null && options.length > 1) {
+      List<String> toks(String name) => norm(name).split(RegExp(r'[\s()/,#-]+')).where((w) => w.length >= 2).toList();
+      final all = options.map((m) => toks(m.name).toSet()).toList();
+      final hits = <int>[];
+      for (var i = 0; i < options.length; i++) {
+        final own = all[i].where((w) => all.where((o) => o.contains(w)).length == 1);
+        if (own.any((w) => RegExp('\\b${RegExp.escape(w)}\\b').hasMatch(n))) hits.add(i);
+      }
+      if (hits.length == 1) pick = options[hits.first];
     }
     if (pick == null && n.split(' ').length <= 6) {
       final wanted = options.isNotEmpty ? [options.first.type] : _anyTypes;
@@ -608,6 +621,15 @@ Resolution resolveTurn(String raw, List<TurnContext> turns, Facts facts, {Profil
     return Resolution(q, clarify: text, options: options);
   }
 
+  // A pick from our question replaces the partial name the user said ("Humana Gold Plus" -> the plan picked).
+  if (forced != null) {
+    final partial = mine.where((m) => m.type == forced.type).toList();
+    if (partial.isNotEmpty) {
+      final swapped = _swapSlot(q, partial.first, forced.name);
+      if (swapped.isNotEmpty) return Resolution(swapped, used: forced, changed: true);
+    }
+  }
+
   // Rewrite into a self-contained question.
   String rewritten;
   final template = _templateFor(n);
@@ -671,6 +693,21 @@ List<TurnContext> buildContext(List<LocalTurn> history, Facts facts, {Topic? las
 }
 
 /// The question every answer path uses for this turn.
+/// The one [type] entity the user named in this lane ("my doctor" -> the doctor they named), or a short question.
+Resolution namedReferent(String type, List<LocalTurn> history, Facts facts, {Topic? last, ProfileFacts? profile}) {
+  final turns = buildContext(history, facts, last: last, profile: profile);
+  for (final turn in turns.reversed) {
+    if (turn.clarify) continue;
+    final hits = <Mention>[];
+    for (final m in turn.named.where((m) => m.type == type)) {
+      if (!hits.any((h) => identityOf(h, facts) == identityOf(m, facts))) hits.add(m);
+    }
+    if (hits.length == 1) return Resolution(hits.first.name, used: hits.first);
+    if (hits.length > 1) return Resolution('', clarify: clarifyAmong(type, hits), options: hits);
+  }
+  return Resolution('', clarify: clarifyAbsent([type]));
+}
+
 Resolution resolveFollowUp(String raw, Facts facts, {List<LocalTurn> history = const [], Topic? last, ProfileFacts? profile}) {
   final turns = buildContext(history, facts, last: last, profile: profile);
   return resolveTurn(raw, turns, facts, profile: profile);

@@ -188,7 +188,14 @@ void main() {
         final asked = [...h, LocalTurn(role: 'user', text: follow), LocalTurn(role: 'assistant', text: ask.text)];
         final web = SeenWeb();
         final a = await answerWithLookup('the second one', margaret(), catalog.facts, history: asked, last: ask.topic, localFiles: SeenLocal().call, lookup: web.call);
-        expect(a.text, startsWith('I do not have ${cards[1].name} in the sample files'), reason: follow);
+        if (follow.contains('network')) {
+          // Round 2 (2026-11-30): a network question about the picked place gets the honest network answer, never the web.
+          expect(a.text, startsWith('Whether ${cards[1].name.split(' #').first}'), reason: follow);
+          expect(a.text, contains('network depends on your exact'), reason: follow);
+          expect(web.questions, isEmpty, reason: follow);
+        } else {
+          expect(a.text, startsWith('I do not have ${cards[1].name} in the sample files'), reason: follow);
+        }
         if (cards[1].type == 'clinician') expect(web.questions, isEmpty, reason: 'doctor lookups stay off the web');
       }
     });
