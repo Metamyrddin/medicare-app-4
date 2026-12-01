@@ -52,22 +52,8 @@ LocalNote? parseLocalNote(Map<String, dynamic> json) {
   if (raw is List) {
     for (final item in raw.take(12)) {
       if (item is! Map) continue;
-      final card = Map<String, dynamic>.from(item);
-      final type = card['type'] as String? ?? 'plan';
-      final name = (card['name'] as String? ?? '').trim();
-      if (name.isEmpty) continue;
-      if (type == 'clinician') {
-        cards.add(FactCard.clinician(
-          id: card['id'] as String? ?? name,
-          name: name,
-          specialty: card['specialty'] as String?,
-          clinic: card['clinic'] as String?,
-          address: card['address'] as String?,
-          city: card['city'] as String?,
-        ));
-      } else {
-        cards.add(FactCard.plan(name: name, kind: card['kind'] as String?, detail: card['detail'] as String?));
-      }
+      final card = parseLocalCard(Map<String, dynamic>.from(item));
+      if (card != null) cards.add(card);
     }
   }
   return LocalNote(
@@ -78,3 +64,4 @@ LocalNote? parseLocalNote(Map<String, dynamic> json) {
     cards: cards,
   );
 }
+

@@ -696,11 +696,8 @@ class _Cards extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: const Color(0xFFE5F2F0), borderRadius: BorderRadius.circular(12)),
-              child: card.type == 'drug'
-                  ? Text('${card.name}\nTier ${card.tier}\n${card.priceLabel ?? 'No sample price, tier only.'}\n${card.onProfile ? 'On this saved list. ' : ''}${card.planName}. Sample file, not a pharmacy price.')
-                  : card.type == 'clinician'
-                      ? Text('${card.name}\n${card.specialty}\n${card.clinic}\n${card.address}')
-                      : Text('${card.name}\n${card.kind}\n${card.detail}'),
+              // One renderer for every card type: a missing value drops its line instead of showing blank or null.
+              child: Text(cardLines(card).join('\n')),
             ),
         ],
       ),

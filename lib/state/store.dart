@@ -278,7 +278,7 @@ class CompanionStore extends ChangeNotifier {
   static List<LocalTurn> _history(List<ChatMessage> messages) {
     final turns = [
       for (final message in messages)
-        if (!message.id.startsWith('welcome-') && message.text.trim().isNotEmpty) LocalTurn(role: message.role, text: message.text),
+        if (!message.id.startsWith('welcome-') && message.text.trim().isNotEmpty) LocalTurn(role: message.role, text: message.text, cards: message.cards),
     ];
     return turns.length > 6 ? turns.sublist(turns.length - 6) : turns;
   }
@@ -346,36 +346,25 @@ Map<String, dynamic> _cardToJson(FactCard card) => {
       'clinic': card.clinic,
       'address': card.address,
       'city': card.city,
+      'state': card.state,
       'kind': card.kind,
       'detail': card.detail,
+      'fields': [for (final f in card.fields) {'label': f.label, 'value': f.value}],
     };
 
 FactCard _cardFromJson(Map<String, dynamic> json) {
   final type = json['type'] as String? ?? 'drug';
-  if (type == 'clinician') {
-    return FactCard.clinician(
-      id: json['id'] as String? ?? '',
+  if (type == 'drug') {
+    return FactCard.drug(
       name: json['name'] as String? ?? '',
-      specialty: json['specialty'] as String?,
-      clinic: json['clinic'] as String?,
-      address: json['address'] as String?,
-      city: json['city'] as String?,
+      tier: (json['tier'] as num?)?.toInt() ?? 0,
+      priceLabel: json['priceLabel'] as String?,
+      onProfile: json['onProfile'] == true,
+      planName: json['planName'] as String? ?? 'Sample plan',
     );
   }
-  if (type == 'plan') {
-    return FactCard.plan(
-      name: json['name'] as String? ?? '',
-      kind: json['kind'] as String?,
-      detail: json['detail'] as String?,
-    );
-  }
-  return FactCard.drug(
-    name: json['name'] as String? ?? '',
-    tier: (json['tier'] as num?)?.toInt() ?? 0,
-    priceLabel: json['priceLabel'] as String?,
-    onProfile: json['onProfile'] == true,
-    planName: json['planName'] as String? ?? 'Sample plan',
-  );
+  // Clinician, plan, and every local row card share one reader.
+  return parseLocalCard(json) ?? FactCard.plan(name: json['name'] as String? ?? '', kind: null, detail: null);
 }
 
 class CatalogFacts {

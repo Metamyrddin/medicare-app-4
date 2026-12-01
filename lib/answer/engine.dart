@@ -515,3 +515,17 @@ Answer _plan(ProfileFacts profile, Facts facts) {
     topic: Topic(kind: 'plan'),
   );
 }
+
+/// Shared with the follow-up resolver (context.dart); answerQuestion does not call these.
+/// A sample city named in [raw] ("Seattle", "98101"), as shown, or null.
+String? samplePlaceIn(String raw) {
+  final cluster = _place(norm(raw));
+  return cluster == null ? null : (cityNames[cluster] ?? cluster);
+}
+
+/// A place named after "in", "near", or "around" in [raw], as shown ("Boise, ID", "Denver"), or null.
+String? namedPlaceIn(String raw) {
+  final place = _namedPlace(norm(raw));
+  if (place == null) return null;
+  return place.other ?? (cityNames[place.cluster] ?? place.cluster);
+}

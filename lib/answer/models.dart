@@ -110,6 +110,13 @@ class ProfileFacts {
       );
 }
 
+/// One labeled line on a card ("Phone", "(208) 555-0100"). A blank value is never shown.
+class CardField {
+  const CardField(this.label, this.value);
+  final String label;
+  final String value;
+}
+
 class FactCard {
   FactCard.drug({required this.name, required this.tier, required this.priceLabel, required this.onProfile, required this.planName})
       : type = 'drug',
@@ -118,9 +125,11 @@ class FactCard {
         clinic = null,
         address = null,
         city = null,
+        state = null,
         kind = null,
-        detail = null;
-  FactCard.clinician({required this.id, required this.name, required this.specialty, required this.clinic, required this.address, required this.city})
+        detail = null,
+        fields = const [];
+  FactCard.clinician({required this.id, required this.name, required this.specialty, required this.clinic, required this.address, required this.city, this.state, this.fields = const []})
       : type = 'clinician',
         tier = null,
         priceLabel = null,
@@ -128,13 +137,23 @@ class FactCard {
         planName = null,
         kind = null,
         detail = null;
-  FactCard.plan({required this.name, required this.kind, required this.detail})
+  FactCard.plan({required this.name, required this.kind, required this.detail, this.city, this.state, this.fields = const []})
       : type = 'plan',
         id = name,
         specialty = null,
         clinic = null,
         address = null,
-        city = null,
+        tier = null,
+        priceLabel = null,
+        onProfile = false,
+        planName = null;
+
+  /// A card from a local Medicare files row (hospital, pharmacy, supplier, plan, drug coverage).
+  /// [fields] come from the service's per-table field map; blank ones are already left out.
+  FactCard.local({required this.type, required this.name, this.id, this.kind, this.city, this.state, this.detail, this.fields = const []})
+      : specialty = null,
+        clinic = null,
+        address = null,
         tier = null,
         priceLabel = null,
         onProfile = false,
@@ -151,8 +170,57 @@ class FactCard {
   final String? clinic;
   final String? address;
   final String? city;
+  final String? state;
   final String? kind;
   final String? detail;
+  final List<CardField> fields;
+}
+
+bool _blank(String? value) {
+  final v = (value ?? '').trim();
+  return v.isEmpty || v == 'null' || v.toLowerCase() == 'not available' || v.toLowerCase() == 'not listed' || v == ',' || v == '-';
+}
+
+/// "Boise, ID" from a city and a state; either may be missing.
+String placeLine(String? city, String? state) => [city, state].where((v) => !_blank(v)).map((v) => v!.trim()).join(', ');
+
+/// The lines a card shows, in order. Every card type goes through here, so a missing value
+/// drops its line (or its label) instead of showing a blank or "null".
+List<String> cardLines(FactCard card) {
+  final lines = <String>[];
+  void add(String? line) {
+    if (!_blank(line)) lines.add(line!.trim());
+  }
+
+  add(card.name);
+  switch (card.type) {
+    case 'drug':
+      if (card.tier != null && card.tier! > 0) add('Tier ${card.tier}');
+      add(card.priceLabel ?? 'No sample price, tier only.');
+      final plan = _blank(card.planName) ? 'Sample plan' : card.planName!.trim();
+      add('${card.onProfile ? 'On this saved list. ' : ''}$plan. Sample file, not a pharmacy price.');
+    case 'clinician':
+      add(card.specialty);
+      add(card.clinic);
+      final address = (card.address ?? '').trim();
+      final where = placeLine(card.city, card.state);
+      if (!_blank(address)) {
+        add(where.isEmpty || address.toLowerCase().contains((card.city ?? '').toLowerCase()) ? address : '$address, $where');
+      } else {
+        add(where);
+      }
+    default:
+      add(card.kind);
+      final where = placeLine(card.city, card.state);
+      final kind = (card.kind ?? '').toLowerCase();
+      if (where.isNotEmpty && !(card.city != null && kind.contains(card.city!.toLowerCase()) && (card.state == null || kind.contains(card.state!.toLowerCase())))) add(where);
+      if (card.fields.isEmpty) add(card.detail);
+  }
+  for (final field in card.fields) {
+    if (_blank(field.value)) continue;
+    add(_blank(field.label) ? field.value : '${field.label}: ${field.value}');
+  }
+  return lines;
 }
 
 class Topic {
@@ -229,3 +297,47 @@ const cityNames = {
   'dallas': 'Dallas',
   'phoenix': 'Phoenix',
 };
+
+String? _str(Object? value) {
+  if (value == null) return null;
+  final s = value.toString().trim();
+  return s.isEmpty || s == 'null' ? null : s;
+}
+
+/// One service row card. The service sends a per-table field map (name, city, state, fields);
+/// older replies with only kind/detail still read. A card with no name is dropped.
+FactCard? parseLocalCard(Map<String, dynamic> card) {
+  final type = _str(card['type']) ?? 'plan';
+  final name = _str(card['name']);
+  if (name == null) return null;
+  final fields = <CardField>[
+    if (card['fields'] is List)
+      for (final f in card['fields'] as List)
+        if (f is Map && _str(f['value']) != null) CardField(_str(f['label']) ?? '', _str(f['value'])!),
+  ];
+  if (type == 'clinician') {
+    return FactCard.clinician(
+      id: _str(card['id']) ?? name,
+      name: name,
+      specialty: _str(card['specialty']),
+      clinic: _str(card['clinic']),
+      address: _str(card['address']),
+      city: _str(card['city']),
+      state: _str(card['state']),
+      fields: fields,
+    );
+  }
+  if (type == 'plan') {
+    return FactCard.plan(name: name, kind: _str(card['kind']), detail: _str(card['detail']), city: _str(card['city']), state: _str(card['state']), fields: fields);
+  }
+  return FactCard.local(
+    type: type,
+    id: _str(card['id']),
+    name: name,
+    kind: _str(card['kind']),
+    city: _str(card['city']),
+    state: _str(card['state']),
+    detail: _str(card['detail']),
+    fields: fields,
+  );
+}

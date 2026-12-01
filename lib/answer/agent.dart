@@ -1,7 +1,9 @@
+import 'context.dart';
 import 'engine.dart';
 import 'guards.dart';
 import 'models.dart';
 
+export 'context.dart';
 export 'guards.dart';
 
 class GapNote {
@@ -19,9 +21,13 @@ typedef GapLookup = Future<GapNote?> Function(String question);
 
 /// One earlier turn from the same lane (Chat or Voice), oldest first.
 class LocalTurn {
-  const LocalTurn({required this.role, required this.text});
+  const LocalTurn({required this.role, required this.text, this.cards = const []});
   final String role;
   final String text;
+
+  /// The answer's cards (assistant turns), so a follow-up can point back at one of them.
+  /// Never sent to the local service.
+  final List<FactCard> cards;
 }
 
 /// What the app sends to the local Medicare files service on 127.0.0.1.
@@ -233,26 +239,35 @@ Future<Answer> _answerWithLookup(
   required Duration localTimeout,
   required Duration webTimeout,
 }) async {
-  final local = scopeGuard(raw, answerQuestion(raw, profile, facts, last), profile, facts);
+  // One referent resolver for every path: a follow-up that points back ("is it on my plan?",
+  // "is she accepting new patients?", "what about in Denver?") becomes a self-contained question
+  // about the right entity, and the sample files, the local files, and the web all get that question.
+  // A crisis turn is never rewritten or held for a clarifying question.
+  final urgent = crisisKind(raw) != null || answerQuestion(raw, profile, facts, last).crisis != null;
+  final resolved = urgent ? Resolution(raw) : resolveFollowUp(raw, facts, history: history, last: last, profile: profile);
+  if (resolved.clarify != null) return clarifyAnswer(resolved.clarify!, last);
+  final q = resolved.question;
+  final local = entityGuard(q, scopeGuard(q, answerQuestion(q, profile, facts, last), profile, facts), facts, used: resolved.used);
   if (local.crisis != null) return local;
   final miss = shouldAskLocal(local);
-  if (miss && privateAccount(raw)) return attachPrivate(local);
+  if (miss && (privateAccount(q) || privateAccount(raw))) return attachPrivate(local);
   // A final sample answer that lacks the asked-for fact (no sample price, no amount, other year).
-  final partial = partialMiss(raw, local);
+  final partial = partialMiss(q, local);
   // A missing drug price goes straight to the web (the local files hold coverage, not retail prices).
   if (localFiles != null && (miss || (partial != null && partial != 'price'))) {
     try {
-      final note = await localFiles(LocalQuery(question: raw, history: history, zip: profile.zip, lane: lane)).timeout(localTimeout);
+      final note = await localFiles(LocalQuery(question: q, history: history, zip: profile.zip, lane: lane)).timeout(localTimeout);
       if (note != null && note.text.trim().isNotEmpty) return attachLocal(local, note, question: raw);
     } catch (_) {
       // Service or Ollama down, or too slow: keep the file sentence and move on.
     }
   }
-  if (partial == null && !shouldLookUp(raw, local)) return local;
+  // The web gate reads both the user's words and the resolved question; either one can keep it closed.
+  if (partial == null && !(shouldLookUp(q, local) && shouldLookUp(raw, local))) return local;
   if (lookup == null) return attachNoWeb(local, tried: false);
   try {
     final drug = local.topic.drugName;
-    final query = partial == 'price' && drug != null && !norm(raw).contains(norm(drug)) ? '$raw (the medicine is $drug)' : raw;
+    final query = partial == 'price' && drug != null && !norm(q).contains(norm(drug)) ? '$q (the medicine is $drug)' : q;
     final note = await lookup(query).timeout(webTimeout);
     if (note == null || note.text.trim().isEmpty) return attachNoWeb(local, tried: true);
     return attachGap(local, note, lead: partial != null ? partialLookedUpLine(partial) : lookedUpLine, question: raw);
@@ -260,6 +275,62 @@ Future<Answer> _answerWithLookup(
     return attachNoWeb(local, tried: true);
   }
 }
+
+/// The entity a question is about (the resolved referent, or one it names) must be what the sample
+/// answer is about. When the sample files do not hold that medicine, doctor, hospital, or pharmacy,
+/// the answer is an honest miss naming it, never a generic plan, FAQ, or list answer in its place.
+/// A doctor miss keeps topic.specialty, so it never goes to the web.
+Answer entityGuard(String q, Answer answer, Facts facts, {Mention? used}) {
+  if (answer.crisis != null || answer.repeatLast || answer.topic.kind == 'social' || answer.topic.kind == 'clarify') return answer;
+  final missed = answer.topic.kind == 'none';
+  final named = mentionsIn(q, facts);
+  final entities = [if (used != null) used, ...named.where((m) => m.type != used?.type)];
+  bool sampleDrug(String name) => facts.drugs.any((d) => [d.name, ...d.aliases].any((x) => x.toLowerCase() == name.toLowerCase()));
+  bool sampleDoctor(String name) => facts.clinicians.any((c) => name.toLowerCase().contains(c.name.toLowerCase()) || c.name.toLowerCase().contains(name.toLowerCase().replaceFirst('dr. ', '')));
+  for (final e in entities) {
+    final off = switch (e.type) {
+      'drug' => !sampleDrug(e.name) && (answer.topic.drugName == null || answer.topic.drugName!.toLowerCase() != e.name.toLowerCase()),
+      'doctor' => !sampleDoctor(e.name),
+      'hospital' || 'pharmacy' => true,
+      _ => false,
+    };
+    if (!off) continue;
+    final line = 'I do not have ${e.name} in the sample files, so I will not guess.';
+    if (missed) {
+      // Already a miss. A question the user typed in full keeps the file sentence; a follow-up whose
+      // entity came from the conversation names it, so "the second one" never reads as "that".
+      if (!identical(e, used)) return answer;
+      final t = answer.topic;
+      return Answer(
+        text: line,
+        spoken: line,
+        cards: answer.cards,
+        sourceLabel: answer.sourceLabel,
+        confident: answer.confident,
+        topic: e.type == 'doctor' && t.specialty == null ? Topic(kind: 'none', faqId: t.faqId, drugName: t.drugName, specialty: 'doctor', place: t.place) : t,
+      );
+    }
+    return Answer(
+      text: line,
+      spoken: line,
+      cards: const [],
+      sourceLabel: 'Sample files',
+      confident: false,
+      topic: Topic(kind: 'none', specialty: e.type == 'doctor' ? 'doctor' : null),
+    );
+  }
+  return answer;
+}
+
+/// A short clarifying question instead of a guess. The lane keeps its earlier topic.
+Answer clarifyAnswer(String question, Topic? last) => Answer(
+      text: question,
+      spoken: question,
+      cards: const [],
+      sourceLabel: 'Companion',
+      confident: true,
+      topic: Topic(kind: 'clarify', faqId: last?.faqId, drugName: last?.drugName, specialty: last?.specialty, place: last?.place),
+    );
 
 String _clip(String text, int max) {
   final clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
