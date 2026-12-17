@@ -1,5 +1,5 @@
 /// Kept so the project layout stays stable. The app must not call this.
-/// Live voice and saved replay use Eve only. The phone voice is never used.
+/// Live voice and saved replay use the selected voice (Gemini Live 1 or Eve). The phone voice is never used.
 class SavedSpeech {
   SavedSpeech._();
 

@@ -55,6 +55,7 @@ class _CompanionShellState extends State<CompanionShell> with WidgetsBindingObse
   final _speaker = Speaker();
   final _speech = SpeechToText();
   String? _apiKey;
+  String? _geminiKey;
   var _keyReady = false;
 
   CompanionStore get store => widget.store;
@@ -73,6 +74,10 @@ class _CompanionShellState extends State<CompanionShell> with WidgetsBindingObse
         _apiKey = key;
         _keyReady = key != null;
       });
+    });
+    ApiKey.gemini().then((key) {
+      if (!mounted) return;
+      setState(() => _geminiKey = key);
     });
   }
 
@@ -102,10 +107,10 @@ class _CompanionShellState extends State<CompanionShell> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final pages = [
       ChatPage(store: store, speech: _speech),
-      VoicePage(store: store, speech: _speech, speaker: _speaker, apiKey: _apiKey),
-      SavedPage(store: store, speaker: _speaker, apiKey: _apiKey),
+      VoicePage(store: store, speech: _speech, speaker: _speaker, apiKey: _apiKey, geminiKey: _geminiKey),
+      SavedPage(store: store, speaker: _speaker, apiKey: _apiKey, geminiKey: _geminiKey),
       ProfilePage(store: store),
-      SettingsPage(store: store, eveReady: _keyReady),
+      SettingsPage(store: store, eveReady: _keyReady, geminiReady: _geminiKey != null, speaker: _speaker),
     ];
     return Scaffold(
       body: SafeArea(child: pages[_tab]),
@@ -248,11 +253,12 @@ class _ChatPageState extends State<ChatPage> {
 }
 
 class VoicePage extends StatefulWidget {
-  const VoicePage({super.key, required this.store, required this.speech, required this.speaker, required this.apiKey});
+  const VoicePage({super.key, required this.store, required this.speech, required this.speaker, required this.apiKey, required this.geminiKey});
   final CompanionStore store;
   final SpeechToText speech;
   final Speaker speaker;
   final String? apiKey;
+  final String? geminiKey;
 
   @override
   State<VoicePage> createState() => _VoicePageState();
@@ -260,7 +266,7 @@ class VoicePage extends StatefulWidget {
 
 class _VoicePageState extends State<VoicePage> {
   var _phase = 'idle';
-  var _note = 'Tap and ask. Eve speaks only the answer already chosen from the files.';
+  var _note = 'Tap and ask. The chosen voice speaks only the answer already chosen from the files.';
   final _typed = TextEditingController();
   var _token = 0;
 
@@ -316,15 +322,21 @@ class _VoicePageState extends State<VoicePage> {
         });
         return;
       }
+      final name = voiceLabel(widget.store.voice);
       setState(() {
         _phase = 'speaking';
-        _note = answer.sourceLabel.contains('web') ? 'Eve is speaking. The web sentence is labeled.' : 'Eve is speaking the file answer.';
+        _note = answer.sourceLabel.contains('web') ? '$name is speaking. The web sentence is labeled.' : '$name is speaking the file answer.';
       });
-      final status = await widget.speaker.speakChosen(spoken, key: widget.apiKey, rate: widget.store.speechRate);
+      final status = await widget.speaker.speakChosen(
+        spoken,
+        key: widget.store.voice == SpokenVoice.eve ? widget.apiKey : widget.geminiKey,
+        rate: widget.store.speechRate,
+        voice: widget.store.voice,
+      );
       if (mounted && token == _token) {
         setState(() {
           _phase = 'idle';
-          _note = status == 'unavailable' ? eveUnavailable : 'Tap to ask another question.';
+          _note = status == 'unavailable' ? voiceUnavailable : 'Tap to ask another question.';
         });
       }
     } finally {
@@ -406,12 +418,12 @@ class _VoicePageState extends State<VoicePage> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Text('Voice · Eve only. This conversation stays here. Chat is separate.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F5F5C))),
+              const Text('Voice. This conversation stays here. Chat is separate.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F5F5C))),
               const SizedBox(height: 8),
               Text(_note, style: const TextStyle(fontSize: 18)),
               for (final message in messages) ...[
                 const SizedBox(height: 14),
-                Text(message.role == 'user' ? 'You' : 'Eve reads this', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                Text(message.role == 'user' ? 'You' : 'Read aloud', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 Text(message.text, style: const TextStyle(fontSize: 20, height: 1.35)),
                 _Cards(cards: message.cards),
               ],
@@ -444,10 +456,11 @@ class _VoicePageState extends State<VoicePage> {
 }
 
 class SavedPage extends StatefulWidget {
-  const SavedPage({super.key, required this.store, required this.speaker, required this.apiKey});
+  const SavedPage({super.key, required this.store, required this.speaker, required this.apiKey, required this.geminiKey});
   final CompanionStore store;
   final Speaker speaker;
   final String? apiKey;
+  final String? geminiKey;
   @override
   State<SavedPage> createState() => _SavedPageState();
 }
@@ -460,18 +473,23 @@ class _SavedPageState extends State<SavedPage> {
   Future<void> _replay(SavedChat chat) async {
     final lines = chat.messages.where((message) => message.role == 'assistant' && message.spoken != null).map((message) => message.spoken!).toList();
     if (lines.isEmpty) {
-      setState(() => _note = 'This Chat was typed. There is nothing for Eve to read aloud.');
+      setState(() => _note = 'This Chat was typed. There is nothing to read aloud.');
       return;
     }
     setState(() => _note = '');
     for (var i = 0; i < lines.length; i++) {
       if (!mounted || _open?.id != chat.id) return;
       setState(() => _line = i);
-      final status = await widget.speaker.speakChosen(lines[i], key: widget.apiKey, rate: widget.store.speechRate);
+      final status = await widget.speaker.speakChosen(
+        lines[i],
+        key: widget.store.voice == SpokenVoice.eve ? widget.apiKey : widget.geminiKey,
+        rate: widget.store.speechRate,
+        voice: widget.store.voice,
+      );
       if (!mounted || _open?.id != chat.id) return;
       if (status == 'stopped') break;
       if (status == 'unavailable') {
-        setState(() => _note = eveUnavailable);
+        setState(() => _note = voiceUnavailable);
         break;
       }
     }
@@ -489,7 +507,7 @@ class _SavedPageState extends State<SavedPage> {
           Row(children: [
             TextButton(onPressed: () { widget.speaker.stop(); setState(() { _open = null; _line = -1; _note = ''; }); }, child: const Text('Back')),
             const Spacer(),
-            FilledButton(onPressed: () => _replay(chat), child: const Text('Replay with Eve')),
+            FilledButton(onPressed: () => _replay(chat), child: Text('Replay with ${voiceLabel(widget.store.voice)}')),
           ]),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -497,7 +515,7 @@ class _SavedPageState extends State<SavedPage> {
               children: [
                 _KindMark(kind: chat.kind),
                 const SizedBox(width: 8),
-                const Expanded(child: Text('Replay uses Eve, never the phone.')),
+                Expanded(child: Text('Replay uses ${voiceLabel(widget.store.voice)}, never the phone.')),
               ],
             ),
           ),
@@ -596,22 +614,44 @@ class ProfilePage extends StatelessWidget {
 }
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.store, required this.eveReady});
+  const SettingsPage({super.key, required this.store, required this.eveReady, required this.geminiReady, required this.speaker});
   final CompanionStore store;
   final bool eveReady;
+  final bool geminiReady;
+  final Speaker speaker;
 
   @override
   Widget build(BuildContext context) {
     final facts = store.catalog.facts;
+    final gemini = store.voice == SpokenVoice.geminiLive;
+    final ready = gemini ? geminiReady : eveReady;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
+        const Text('Voice'),
+        const SizedBox(height: 8),
+        SegmentedButton<SpokenVoice>(
+          segments: const [
+            ButtonSegment(value: SpokenVoice.geminiLive, label: Text('Gemini Live 1')),
+            ButtonSegment(value: SpokenVoice.eve, label: Text('Eve')),
+          ],
+          selected: {store.voice},
+          onSelectionChanged: (next) {
+            speaker.stop();
+            store.setVoice(next.first);
+          },
+        ),
+        const SizedBox(height: 8),
+        const Text('Gemini Live 1 is the voice. It only reads the sentence this app already chose. Eve is still here if you switch back. Neither voice writes the answer, and the phone voice is never used.'),
+        const SizedBox(height: 12),
         Text('Speech rate ${store.speechRate.toStringAsFixed(1)}'),
         Slider(min: 0.7, max: 1.5, divisions: 8, value: store.speechRate, onChanged: store.setRate),
-        const Text('0.7 is slower. 1.5 is faster. Only Eve uses this speed.'),
+        const Text('0.7 is slower. 1.5 is faster.'),
         const SizedBox(height: 12),
-        Text(eveReady ? "Eve only. The phone's voice is never used." : "Eve is not available. Spoken answers stay on the screen. The phone's voice is not used."),
+        Text(ready
+            ? '${voiceLabel(store.voice)} is ready. The phone\'s voice is never used.'
+            : '${voiceLabel(store.voice)} needs its key. Spoken answers stay on the screen. The phone\'s voice is not used.'),
         const SizedBox(height: 12),
         Text('${facts.faqs.length} answers · ${facts.drugs.length} medicines · ${facts.clinicians.length} clinicians · ${facts.plans.length} plan'),
         const SizedBox(height: 12),

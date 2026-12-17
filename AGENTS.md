@@ -40,15 +40,15 @@ While `clinicianSearchPending` is true, a clinician question says search is stil
 
 ## Voice
 
-`grok-4.7` writes the answer. Eve (`grok-voice-latest`, xAI TTS, voice id `eve`) only speaks the sentence the app already chose. The voice session has no tools. The heard line is kept verbatim. No voice feature uses the phone voice, including saved replay. If Eve cannot speak, the words stay on the screen. Do not call `SavedSpeech`, `flutter_tts`, or the device speech engine.
+`grok-4.7` writes the answer. The voice only speaks the sentence the app already chose. The default voice is Gemini Live 1 (`gemini-live-1`, preset voice Zephyr). It is a reader, not another answer model: the setup tells it to read the words and add nothing. Eve (`grok-voice-latest`, xAI TTS, voice id `eve`) stays in the app and can be selected in Settings without a restart. Neither voice has tools. The heard line is kept verbatim. No voice feature uses the phone voice, including saved replay. If the selected voice cannot speak, the words stay on the screen. Do not call `SavedSpeech`, `flutter_tts`, or the device speech engine. Gemini Live needs `GEMINI_API_KEY`. Eve still needs `XAI_API_KEY`. A missing key does not switch voices by itself.
 
-Chat and Voice are separate threads. A question on one tab does not appear on the other. Saved stores both and labels each one Chat or Voice. Replay uses Eve only.
+Chat and Voice are separate threads. A question on one tab does not appear on the other. Saved stores both and labels each one Chat or Voice. Replay uses the voice selected in Settings.
 
-One round button. A tap while Eve is speaking stops her and does not send. A transcript while she is speaking, if it is not an echo of her sentence, interrupts and asks that new question. A tap while an answer is still being written does nothing, so that answer is not thrown away. A pause that splits one question is joined into one question.
+One round button. A tap while the selected voice is speaking stops it and does not send. A transcript while it is speaking, if it is not an echo of its sentence, interrupts and asks that new question. A tap while an answer is still being written does nothing, so that answer is not thrown away. A pause that splits one question is joined into one question.
 
 `AppLifecycleState.inactive` is a screenshot. It must not stop the mic or the speech. `hidden`, `paused`, and `detached` stop the mic and the socket. An answer still being written is still shown. It is not spoken, because the socket is already closed. Do not bump the voice model serial inside `pauseForBackground`.
 
-Saved replay uses Eve only. It never uses the phone voice or `packages/saved_speech`. If Eve cannot speak, the words stay on the screen.
+Saved replay uses the selected voice only. It never uses the phone voice or `packages/saved_speech`. If that voice cannot speak, the words stay on the screen.
 
 ## Crisis
 
@@ -64,7 +64,7 @@ The chat microphone only fills the text box. It does not send.
 
 - Do not migrate `package:flutter/material.dart` to `package:material_ui`. The analyzer info is expected.
 - Do not commit `android/` or `pubspec.lock`. `android/` is created locally with `flutter create .`.
-- Do not commit secrets. The key is `--dart-define=XAI_API_KEY` or `assets/secrets.json`. A `PASTE_` placeholder is not a key. Never print the key.
+- Do not commit secrets. The keys are `--dart-define=XAI_API_KEY`, `--dart-define=GEMINI_API_KEY`, or `assets/secrets.json`. A `PASTE_` placeholder is not a key. Never print a key.
 - Do not route live answers back through `DeterministicComposer`. `keepHeardLine` stays identity.
 - Do not add a phrase list, a one-off proper name, or a fake FAQ row to paper over one screenshot.
 

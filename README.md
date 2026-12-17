@@ -66,7 +66,7 @@ How an answer is chosen, in this order:
 3. The local Medicare files, only when the sample files miss: hybrid search over the CMS guides plus the CMS DuckDB rows, answered by `medicare-qwen1.5b-lora-v4`. Doctor names are looked up here and never on the public web. The file sentence stays, then one sentence labeled `From the local Medicare files, <CMS file>:`. Cards come from database rows only. A number or name is kept only when it is in the retrieved text. If the row is missing, the app keeps saying the files do not have it.
 4. The public web, last, only when the sample files and the local files both miss. The file sentence stays, then `My Medicare files do not have that, so I looked it up on the public web.`, then one sentence labeled `From the web (<site>):` and a `Source: <site>, <url>` line. A price found on the web is attributed to that site. Eve says it is from the web and names the site; she never reads a URL. The xAI call uses the server-side `web_search` tool and must return a cited page; with no citation, `NO_RELIABLE_ANSWER`, an error, a timeout, or no key, the app says it could not find (or could not look up) a reliable answer and points to Medicare.gov or 1-800-MEDICARE. It never shows a source it did not get. One exception to "file answers are final": a medicine on the sample list with no sample price, asked about its price (for example `How much is Ozempic?`), keeps its full sample answer (tier and card) and then adds `My Medicare files do not have a price for that, so I looked it up on the public web.` plus the sourced web sentence. The sample facts stay authoritative; the web only adds the missing price. A tier question, or a medicine that has a sample price, never goes to the web. Never sent to the web: a crisis turn, a question about the user's own account (Medicare number, bill, claim, statement, login), and a doctor or person lookup.
 
-If the local service or Ollama is down or slow, the app keeps the sample-file sentence and moves on. It never pretends a local answer happened. Eve speaks only `answer.spoken`. Chat is not spoken.
+If the local service or Ollama is down or slow, the app keeps the sample-file sentence and moves on. It never pretends a local answer happened. The selected voice speaks only `answer.spoken`. Gemini Live 1 is the default. Eve is still selectable in Settings. Chat is not spoken.
 
 To try the web lookup locally without putting the key in the repo, pass it at launch: `flutter run -d windows --dart-define=XAI_API_KEY=...` (read it from a file outside the repo in a script; never print or commit it). `assets/secrets.json` is tracked and must keep its placeholder.
 
@@ -91,7 +91,7 @@ Five tabs: **Chat**, **Voice**, **Saved**, **Profile**, **Settings**.
 
 These are sample people, not a login. Each one keeps their own chat, saved chats, conditions, and medicines. Conditions and medicines are chosen from the lists. Typed free text is not saved as a medicine.
 
-Chat and Voice are separate conversations. A question on one tab does not appear on the other. The chat microphone only fills the box. It does not send, and Chat is not spoken aloud. Voice uses one round button. Tap to talk, pause when you finish, tap again while Eve is speaking to stop her without sending a new question. Saved stores both and labels each one Chat or Voice. Replay uses Eve only. If Eve cannot speak, the words stay on the screen. This app never uses the phone's voice.
+Chat and Voice are separate conversations. A question on one tab does not appear on the other. The chat microphone only fills the box. It does not send, and Chat is not spoken aloud. Voice uses one round button. Tap to talk, pause when you finish, tap again while the voice is speaking to stop it without sending a new question. Saved stores both and labels each one Chat or Voice. Replay uses the voice selected in Settings. If that voice cannot speak, the words stay on the screen. This app never uses the phone's voice.
 
 ## Where answers come from
 
@@ -109,12 +109,12 @@ If a file does not have the fact, the app says so.
 
 ## API key
 
-Eve speaks the sentence the app already chose, including saved replay. Without a key, that sentence stays on the screen. The phone's voice is never used.
+Gemini Live 1 speaks the sentence the app already chose, including saved replay. Eve does the same job if you switch to her in Settings. Without that voice's key, the sentence stays on the screen. The phone's voice is never used.
 
 Do not commit a real key. Either:
 
 ```powershell
-flutter run --dart-define=XAI_API_KEY=your_key_here
+flutter run -d windows --dart-define=XAI_API_KEY=your_xai_key --dart-define=GEMINI_API_KEY=your_gemini_key
 ```
 
-or put the key in `assets/secrets.json` and do not commit that change. A value that starts with `PASTE_` is ignored. Settings shows whether a key is set. It never shows the key.
+or put the keys in `assets/secrets.json` and do not commit that change. A value that starts with `PASTE_` is ignored. Settings shows whether a key is set. It never shows the key.

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../answer/agent.dart';
 import '../answer/models.dart';
+import '../services/speaker.dart';
 
 enum Lane { chat, voice }
 
@@ -65,6 +66,7 @@ class CompanionStore extends ChangeNotifier {
   final buckets = <String, Bucket>{};
   String activeId = 'p001';
   double speechRate = 1;
+  SpokenVoice voice = SpokenVoice.geminiLive;
   int? _turn;
   GapLookup? gapLookup;
   LocalLookup? localLookup;
@@ -101,6 +103,12 @@ class CompanionStore extends ChangeNotifier {
 
   void setRate(double rate) {
     speechRate = rate.clamp(0.7, 1.5).toDouble();
+    notifyListeners();
+    _save();
+  }
+
+  void setVoice(SpokenVoice next) {
+    voice = next;
     notifyListeners();
     _save();
   }
@@ -225,6 +233,7 @@ class CompanionStore extends ChangeNotifier {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       activeId = json['activeId'] as String? ?? activeId;
       speechRate = ((json['rate'] as num?)?.toDouble() ?? speechRate).clamp(0.7, 1.5).toDouble();
+      voice = json['voice'] == 'eve' ? SpokenVoice.eve : SpokenVoice.geminiLive;
       final savedBuckets = json['buckets'] as Map<String, dynamic>? ?? {};
       for (final entry in savedBuckets.entries) {
         final bucket = buckets[entry.key];
@@ -252,6 +261,7 @@ class CompanionStore extends ChangeNotifier {
       await prefs.setString('medicare-companion', jsonEncode({
         'activeId': activeId,
         'rate': speechRate,
+        'voice': voice == SpokenVoice.eve ? 'eve' : 'gemini',
         'buckets': {
           for (final entry in buckets.entries)
             entry.key: {
@@ -270,7 +280,7 @@ class CompanionStore extends ChangeNotifier {
   }
 
   static ChatMessage _voiceWelcome(String name) {
-    final text = 'Hello, $name. This is a separate voice conversation. Tap and ask. Eve speaks only the answer already chosen from the files.';
+    final text = 'Hello, $name. This is a separate voice conversation. Tap and ask. The chosen voice speaks only the answer already chosen from the files.';
     return ChatMessage(id: 'welcome-voice-$name', role: 'assistant', text: text, spoken: text, source: 'Companion');
   }
 
